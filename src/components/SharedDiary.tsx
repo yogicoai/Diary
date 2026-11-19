@@ -10,6 +10,7 @@ import CrayonPad from "./CrayonPad";
 import { BrandMark, StampSvg, ColorWord } from "./Icons";
 import Manuscript from "./Manuscript";
 import PraiseStickers from "./PraiseStickers";
+import { TeacherByline } from "./Teachers";
 import WeatherPicker from "./WeatherPicker";
 
 // 친구가 받은 링크로 보는 화면
@@ -69,6 +70,7 @@ export default function SharedDiary() {
               </div>
             )}
             <div className="teacher">
+              <TeacherByline id={diary.teacherId} />
               <div className="teacher-line">{diary.teacher}</div>
               <StampSvg className="stamp" stamp={diary.stamp} />
             </div>

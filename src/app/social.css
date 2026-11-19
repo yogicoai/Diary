@@ -3326,3 +3326,278 @@ html[data-intro] .tabbar {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* ---------- 담임 선생님 시스템 (11-19): 답장한 선생님 얼굴·이름 · 목소리로 듣기 · 선생님 고르기 · 우리 반 담임 ---------- */
+.t-face {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  object-fit: cover;
+}
+.t-face.sm {
+  width: 30px;
+  height: 30px;
+  margin-right: 6px;
+  vertical-align: -7px;
+}
+.t-face.xs {
+  width: 28px;
+  height: 28px;
+  margin-right: 6px;
+  vertical-align: -6px;
+}
+.t-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-bottom: 6px;
+}
+.t-name {
+  font-family: var(--font-kid), cursive;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.t-name small {
+  display: block;
+  color: var(--muted);
+  font-family: var(--font-ui), sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+}
+.t-voice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px 4px;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px 14px 11px 15px / 14px 11px 15px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-kid), cursive;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.t-voice svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.t-voice.playing {
+  border-color: var(--red);
+  color: var(--red);
+}
+.t-voice.loading {
+  opacity: 0.6;
+}
+.t-voice-msg {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 12px;
+}
+/* 쓰기 화면: 답장해 줄 선생님 */
+.t-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1.5px dashed var(--line);
+  border-radius: 12px 14px 11px 15px / 14px 11px 15px 12px;
+  background: var(--paper);
+  font-family: var(--font-kid), cursive;
+  font-size: 18px;
+  font-weight: 700;
+}
+.t-pick-row .t-face {
+  width: 36px;
+  height: 36px;
+}
+.t-pick-row small {
+  display: block;
+  color: var(--muted);
+  font-family: var(--font-ui), sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+}
+.t-pick-row .linkish {
+  margin-left: auto;
+}
+/* 선생님 고르기 시트 */
+.t-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.t-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 8px 12px;
+  border: 1.5px solid var(--line-soft);
+  border-radius: 14px 16px 13px 17px / 16px 13px 17px 14px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: center;
+}
+.t-card[aria-checked="true"] {
+  border: 2px solid var(--red);
+  padding: 9.5px 7.5px 11.5px;
+}
+.t-card-face {
+  width: 100%;
+  max-width: 128px;
+  aspect-ratio: 1;
+  margin-bottom: 4px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.t-card b {
+  font-family: var(--font-kid), cursive;
+  font-size: 18px;
+}
+.t-card small {
+  color: var(--muted);
+  font-size: 11.5px;
+  word-break: keep-all;
+}
+.t-card-sample {
+  margin-top: 6px;
+  color: var(--red);
+  font-family: var(--font-pen), cursive;
+  font-size: 18px;
+  line-height: 1.15;
+  word-break: keep-all;
+}
+/* 나 → 기본 설정: 내 담임 선생님 */
+.t-set {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line-soft);
+  border-radius: 14px 16px 13px 17px / 16px 13px 17px 14px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+}
+.t-set .t-face {
+  width: 52px;
+  height: 52px;
+}
+.t-set-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.t-set-main b {
+  font-family: var(--font-kid), cursive;
+  font-size: 19px;
+}
+.t-set-main small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.t-set-go {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* 우리 반 화면 위: 우리 반 담임 */
+.t-homeroom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+}
+.t-hr-face {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.t-hr-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.t-hr-main small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.t-hr-main b {
+  font-family: var(--font-kid), cursive;
+  font-size: 21px;
+}
+.t-hr-main span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+.t-homeroom .linkish {
+  align-self: flex-start;
+  margin-left: auto;
+  white-space: nowrap;
+}
+/* 반 목록 카드: 담임 얼굴 */
+.cc-face {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  object-fit: cover;
+}
+.cc-face + .cc-main {
+  flex: 1;
+}
+/* 이 앱은요? 담임 선생님 얼굴 줄 */
+.about-teachers {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0 6px;
+}
+.about-teachers figure {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin: 0;
+}
+.about-teachers img {
+  width: 100%;
+  max-width: 64px;
+  height: auto;
+  aspect-ratio: 1;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  object-fit: cover;
+}
+.about-teachers figcaption {
+  font-family: var(--font-kid), cursive;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}

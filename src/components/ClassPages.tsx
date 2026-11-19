@@ -16,6 +16,8 @@ import { LoginButtons } from "./LoginBox";
 import { StickerSvg } from "./PraiseStickers";
 import Reactions from "./Reactions";
 import Sheet from "./Sheet";
+import { TeacherSheet } from "./Teachers";
+import { teacherById, teacherFace, type TeacherId } from "@/lib/teachers";
 
 type ClassLite = {
   id: string;
@@ -26,6 +28,7 @@ type ClassLite = {
   handedIn?: number; // 목록에만: 오늘 반에 낸 친구 수
   mine?: boolean; // 목록에만: 나도 오늘 냈나
   homework?: string | null; // 목록에만: 오늘 반 숙제
+  teacher?: string; // 우리 반 담임 (11-19, 반장이 고름)
 };
 
 function Header({ title, sub }: { title: string; sub: string }) {
@@ -147,6 +150,8 @@ export function ClassList() {
           <div className="class-list">
             {classes.map((c) => (
               <Link key={c.id} href={`/class/${c.id}`} className="class-card">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="cc-face" src={teacherFace(c.teacher, true)} alt={`담임 ${teacherById(c.teacher).name}`} width={46} height={46} />
                 <div className="cc-main">
                   <b>{c.name}</b>
                   <div className="cc-sub">
@@ -202,6 +207,7 @@ type FeedItem = {
   strokes: Stroke[];
   bg: string | null;
   teacher: string;
+  teacherId?: string; // 답장한 선생님
   stickers?: string[];
   nameTag: string;
   reactions: Partial<Record<string, number>>;
@@ -291,6 +297,7 @@ export function ClassFeed({ id }: { id: string }) {
   const [toast, setToast] = useState<string | null>(null);
   const [hw, setHw] = useState("");
   const [hwEdit, setHwEdit] = useState(false);
+  const [teacherOpen, setTeacherOpen] = useState(false);
 
   useEffect(() => {
     if (!me) return;
@@ -338,6 +345,18 @@ export function ClassFeed({ id }: { id: string }) {
     }
   };
 
+  // 우리 반 담임 정하기 (반장만, 11-19 담임 선생님 시스템)
+  const pickTeacher = async (teacher: TeacherId) => {
+    setTeacherOpen(false);
+    try {
+      const r = await api<{ teacher: string }>(`/api/classes/${id}/teacher`, { method: "POST", json: { teacher } });
+      setData((d) => (d ? { ...d, class: { ...d.class, teacher: r.teacher } } : d));
+      setToast(`이제 ${teacherById(r.teacher).name}이 우리 반 담임이에요`);
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "담임 선생님을 못 바꿨어요");
+    }
+  };
+
   const done = data?.members.filter((m) => m.handedIn).length ?? 0;
   const iDid = !!data?.members.find((m) => m.me)?.handedIn;
 
@@ -348,6 +367,30 @@ export function ClassFeed({ id }: { id: string }) {
       {error && <div className="empty">{error}</div>}
       {data && (
         <>
+          {/* 우리 반 담임 (11-19): 반 숙제로 낸 일기에 이 선생님이 답장한다. 반장만 바꾼다 */}
+          <section className="t-homeroom">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="t-hr-face" src={teacherFace(data.class.teacher)} alt="" width={88} height={88} />
+            <div className="t-hr-main">
+              <small>우리 반 담임</small>
+              <b>{teacherById(data.class.teacher).name}</b>
+              <span>{teacherById(data.class.teacher).tag} · 반 숙제로 낸 일기에 답장해 줘요</span>
+            </div>
+            {data.class.owner && (
+              <button type="button" className="linkish" onClick={() => setTeacherOpen(true)}>
+                담임 바꾸기
+              </button>
+            )}
+          </section>
+          <TeacherSheet
+            open={teacherOpen}
+            onClose={() => setTeacherOpen(false)}
+            value={data.class.teacher ?? "homeroom"}
+            onPick={(t) => void pickTeacher(t)}
+            title="우리 반 담임 선생님 정하기"
+            desc="반 숙제로 낸 일기는 우리 반 담임 선생님이 읽고 그 선생님 말투로 답장해요. 반장만 바꿀 수 있어요."
+          />
+
           {/* 반 숙제 */}
           <section className="homework">
             <span className="hw-label">오늘의 반 숙제</span>
@@ -452,7 +495,13 @@ export function ClassFeed({ id }: { id: string }) {
                 <FeedThumb item={it} />
                 <h3>{it.title || "제목 없는 날"}</h3>
                 {it.secret ? <p className="muted">비밀 일기라 글은 가렸어요</p> : <p>{it.body}</p>}
-                {it.teacher && <p className="feed-teacher">{it.teacher}</p>}
+                {it.teacher && (
+                  <p className="feed-teacher">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img className="t-face xs" src={teacherFace(it.teacherId, true)} alt={teacherById(it.teacherId).name} width={28} height={28} />
+                    {it.teacher}
+                  </p>
+                )}
                 {!!it.stickers?.length && (
                   <div className="feed-stickers">
                     {it.stickers.map((sid) => (

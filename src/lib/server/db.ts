@@ -4,6 +4,7 @@
 import { MongoClient, type Db, type ObjectId } from "mongodb";
 import type { ReactionKind } from "@/lib/social";
 import type { Stroke } from "@/lib/crayon";
+import type { TeacherId } from "@/lib/teachers";
 
 export class NoDbError extends Error {
   constructor() {
@@ -21,6 +22,7 @@ export type UserDoc = {
   entryYear?: number | null; // 예전 이름표 (초등학교 입학 연도) — 11-10 부터 안 씀
   classNo?: number; // 예전 이름표 (반) — 11-10 부터 안 씀
   kid?: "girl" | "boy"; // 가입할 때 고른 나 — 일기를 이 아이 목소리로 읽어 준다 (11-09 사용자)
+  teacher?: TeacherId; // 내 담임 선생님 (11-19): 혼자 쓴 일기에 답장한다. 없으면 담임 선생님
   createdAt: Date;
   lastSeenAt: Date;
   banned?: boolean;
@@ -89,6 +91,7 @@ export type DiaryDoc = {
   bg: string | null;
   teacher: string;
   teacherBy: "ai" | "rule";
+  teacherId?: TeacherId; // 답장한 선생님 (11-19 담임 선생님 시스템, 없으면 담임 선생님)
   stickers?: string[];
   late?: boolean; // 밀린 숙제 — 개근상 계산에서 뺀다
   care?: boolean; // 예전 일기에만 남은 값 — 11-10 부터 서버에 안 둔다 (위험 신호는 건강 관련 민감정보가 될 수 있어 이 기기에만)
@@ -113,6 +116,7 @@ export type ClassDoc = {
   memberIds: ObjectId[];
   createdAt: Date;
   homework?: { date: string; text: string }; // 반 숙제 (반장이 그날 낸 주제)
+  teacher?: TeacherId; // 우리 반 담임 (11-19, 반장이 고름): 반 숙제로 쓴 일기에 답장한다. 없으면 담임 선생님
 };
 // 짝꿍 한마디: 반 친구 일기에 남기는 빨간 색연필 한 줄 (반 친구끼리만 보인다)
 export type NoteDoc = { _id: ObjectId; diaryId: ObjectId; userId: ObjectId; text: string; at: Date };

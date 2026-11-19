@@ -14,6 +14,7 @@ import { CakeIcon, StampSvg } from "./Icons";
 import Manuscript from "./Manuscript";
 import PraiseStickers from "./PraiseStickers";
 import ReadAloud from "./ReadAloud";
+import { TeacherByline } from "./Teachers";
 import WeatherPicker from "./WeatherPicker";
 
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
@@ -191,6 +192,7 @@ export function DayView({
           {!!d.stickers?.length && <PraiseStickers ids={d.stickers} />}
         </div>
         <div className="teacher">
+          <TeacherByline id={d.teacherId} line={d.teacher} />
           <div className="teacher-line">{d.teacher}</div>
           <StampSvg className="stamp" stamp={d.stamp} />
         </div>

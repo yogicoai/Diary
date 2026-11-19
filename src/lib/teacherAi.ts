@@ -28,7 +28,15 @@ export async function askTeacher(d: Diary, lateDays = 0, birthday = false): Prom
     const res = await fetch("/api/teacher", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ weather: d.weather, title: d.title, body: d.body, drew: d.strokes.length > 0, late: lateDays || undefined, birthday: birthday || undefined }),
+      body: JSON.stringify({
+        weather: d.weather,
+        title: d.title,
+        body: d.body,
+        drew: d.strokes.length > 0,
+        late: lateDays || undefined,
+        birthday: birthday || undefined,
+        teacher: d.teacherId, // 답장하는 선생님 (내 담임 · 반 숙제면 반 담임, 11-19)
+      }),
       signal: AbortSignal.timeout(9000),
     });
     if (!res.ok) return null;

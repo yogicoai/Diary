@@ -14,6 +14,7 @@ import { todayKey } from "@/lib/date";
 import { useMe } from "@/lib/me";
 import { DIARY_STAMPS } from "@/lib/stamps";
 import { STICKERS } from "@/lib/stickers";
+import { TEACHERS, teacherFace } from "@/lib/teachers";
 import type { Diary } from "@/lib/store";
 import { THEMES } from "@/lib/themes";
 import { BrandMark, CrayonStick, StampSvg } from "./Icons";
@@ -230,6 +231,25 @@ export default function AboutPage() {
             <StickerSvg key={id} id={id} size={58} />
           ))}
         </div>
+      </section>
+
+      {/* 담임 선생님 시스템 (11-19) */}
+      <section className="about-card">
+        <span className="about-tag">담임 선생님</span>
+        <h3>선생님 {TEACHERS.length}분 중에 내 담임을 골라요</h3>
+        <div className="about-teachers">
+          {TEACHERS.map((t) => (
+            <figure key={t.id}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={teacherFace(t.id, true)} alt="" width={64} height={64} />
+              <figcaption>{t.name.replace(/ 선생님$/, "")}</figcaption>
+            </figure>
+          ))}
+        </div>
+        <p>
+          선생님마다 말투가 달라요. 학생주임 선생님은 겁주다가 결국 칭찬하고, 교장 선생님은 조회 훈화처럼 거창하게, 보건 선생님은 지친 날을 살뜰히
+          챙겨요. 우리 반은 반장이 담임을 정해서, 반 숙제로 낸 일기는 그 선생님이 답장해요.
+        </p>
       </section>
 
       <h2 className="about-h">어른이 초등학교 생활</h2>

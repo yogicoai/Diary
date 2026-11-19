@@ -1,6 +1,7 @@
 // 선생님 답장 기본값 (Claude 를 못 부를 때). 재치 한 스푼 + 따뜻하게, 이야기에 맞는 칭찬 스티커.
 // 11-09 사용자: "선생님이 오늘 이야기에 유머러스하게 답하고, 맞는 칭찬 스티커를 다양하게" = 재미의 핵심.
 
+import { teacherById } from "./teachers";
 import type { WeatherId } from "./weather";
 
 type Topic = { id: string; words: string[]; lines: string[]; stickers: string[] };
@@ -131,16 +132,26 @@ function hash(s: string): number {
   return h >>> 0;
 }
 
-export function teacherReply(text: string, weather: WeatherId | null, seed = ""): { line: string; stickers: string[]; stamp: string } {
+export function teacherReply(
+  text: string,
+  weather: WeatherId | null,
+  seed = "",
+  teacherId?: string | null,
+): { line: string; stickers: string[]; stamp: string } {
   const t = text.replace(/\s+/g, "");
   const key = hash(t + (weather ?? "") + seed);
   const topic = TOPICS.find((tp) => tp.words.some((w) => t.includes(w)));
-  if (topic) {
-    const n = 1 + (key % 2); // 스티커 2~3개
-    return { line: topic.lines[key % topic.lines.length], stickers: topic.stickers.slice(0, n + 1), stamp: STAMP_OF[topic.id] ?? "cham" };
-  }
   const w = BY_WEATHER[weather ?? "sun"] ?? BY_WEATHER.sun;
-  return { line: w.lines[key % w.lines.length], stickers: w.stickers, stamp: "cham" };
+  const n = 1 + (key % 2); // 스티커 2~3개
+  const stickers = topic ? topic.stickers.slice(0, n + 1) : w.stickers;
+  const stamp = topic ? (STAMP_OF[topic.id] ?? "cham") : "cham";
+  // 담임 말고 다른 선생님(11-19): 그 선생님 말투의 기본 답장. 슬프거나 지친 날은 누구든 장난을 내려놓고 다정한 줄로
+  const who = teacherById(teacherId);
+  if (who.fallback.length && topic?.id !== "sad" && topic?.id !== "tired") {
+    return { line: who.fallback[key % who.fallback.length], stickers, stamp };
+  }
+  if (topic) return { line: topic.lines[key % topic.lines.length], stickers, stamp };
+  return { line: w.lines[key % w.lines.length], stickers, stamp };
 }
 
 /** 예전 호출 호환: 한 줄만 */

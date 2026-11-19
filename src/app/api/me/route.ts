@@ -2,6 +2,7 @@
 
 import { NextResponse, type NextRequest } from "next/server";
 import { streakOf } from "@/lib/server/awards";
+import { cleanTeacher } from "@/lib/teachers";
 import { cols, NoDbError } from "@/lib/server/db";
 import { assertSameOrigin, handle, HttpError, json, readJson } from "@/lib/server/http";
 import { meToClient } from "@/lib/server/serialize";
@@ -71,7 +72,7 @@ export async function PATCH(req: NextRequest) {
   return handle(async () => {
     assertSameOrigin(req);
     const user = await requireUser(req);
-    const body = await readJson<{ nickname?: string; birth?: string | null; kid?: string; under14?: boolean }>(req);
+    const body = await readJson<{ nickname?: string; birth?: string | null; kid?: string; under14?: boolean; teacher?: string }>(req);
     const set: Record<string, unknown> = {};
     if (body.nickname !== undefined) {
       const nick = String(body.nickname).trim();
@@ -104,6 +105,12 @@ export async function PATCH(req: NextRequest) {
     if (body.kid !== undefined) {
       if (body.kid !== "girl" && body.kid !== "boy") throw new HttpError(400, "kid", "남자아이·여자아이 중에 골라 주세요");
       set.kid = body.kid;
+    }
+    // 내 담임 선생님 (11-19 담임 선생님 시스템)
+    if (body.teacher !== undefined) {
+      const t = cleanTeacher(body.teacher);
+      if (!t) throw new HttpError(400, "teacher", "선생님을 다시 골라 주세요");
+      set.teacher = t;
     }
     const { users } = await cols();
     const updated = await users.findOneAndUpdate({ _id: user._id }, { $set: set }, { returnDocument: "after" });

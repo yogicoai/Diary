@@ -3,6 +3,7 @@
 import type { AwardDoc, ClassDoc, DiaryDoc, UserDoc } from "./db";
 import type { SessionUser } from "./session";
 import { ageOf, nameTag } from "@/lib/social";
+import { DEFAULT_TEACHER } from "@/lib/teachers";
 
 export function meToClient(u: SessionUser, admin: boolean) {
   return {
@@ -11,6 +12,7 @@ export function meToClient(u: SessionUser, admin: boolean) {
     age: ageOf(u),
     birth: u.birth ?? null, // 본인 화면에만 (이름표 고치기·생일 축하)
     kid: u.kid ?? null,
+    teacher: u.teacher ?? null, // 내 담임 (없으면 화면이 이 기기에서 고른 선생님 → 담임 선생님)
     email: u.email,
     nameTag: nameTag(u),
     admin,
@@ -31,6 +33,7 @@ export function diaryToClient(d: DiaryDoc) {
     bg: d.bg,
     teacher: d.teacher,
     teacherBy: d.teacherBy,
+    teacherId: d.teacherId ?? DEFAULT_TEACHER,
     stickers: d.stickers ?? [],
     stamp: d.stamp ?? "cham",
     late: !!d.late,
@@ -56,6 +59,7 @@ export function boardItem(d: DiaryDoc, owner: Pick<UserDoc, "nickname" | "birth"
     title: d.title,
     body: full ? d.body : "",
     teacher: d.teacher,
+    teacherId: d.teacherId ?? DEFAULT_TEACHER,
     topic: d.topic,
     topicText: d.topicText ?? null,
     mode: d.board?.mode ?? "drawing",
@@ -79,6 +83,7 @@ export function classItem(d: DiaryDoc, owner: Pick<UserDoc, "nickname" | "birth"
     strokes: d.strokes,
     bg: d.bg,
     teacher: d.teacher,
+    teacherId: d.teacherId ?? DEFAULT_TEACHER,
     stickers: d.stickers ?? [],
     nameTag: owner ? nameTag(owner) : "전학 간 친구",
     reactions: d.reactions ?? {},
@@ -93,6 +98,7 @@ export function classToClient(c: ClassDoc, meId: string) {
     code: c.code,
     members: c.memberIds.length,
     owner: c.ownerId.toHexString() === meId,
+    teacher: c.teacher ?? DEFAULT_TEACHER, // 우리 반 담임 (반장이 고름)
   };
 }
 

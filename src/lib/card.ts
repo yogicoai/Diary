@@ -8,6 +8,7 @@ import { stampDraw } from "./stamps";
 import { COLS, ROWS, layoutCells, rowSpans } from "./manuscript";
 import { koreanDate } from "./date";
 import { weatherChoices } from "./weather";
+import { teacherById, teacherFace } from "./teachers";
 import type { Diary } from "./store";
 
 export const CARD_W = 1080;
@@ -36,7 +37,7 @@ export async function renderCard(d: Diary): Promise<HTMLCanvasElement> {
   };
 
   const allText =
-    d.title + d.body + koreanDate(d.date) + d.teacher + "참잘했어요날씨제목어른이그림일기" + STICKERS.map((s) => s.text).join("");
+    d.title + d.body + koreanDate(d.date) + d.teacher + teacherById(d.teacherId).name + "참잘했어요날씨제목어른이그림일기" + STICKERS.map((s) => s.text).join("");
   try {
     await Promise.all([
       document.fonts.load(`64px ${kid}`, allText),
@@ -256,13 +257,47 @@ export async function renderCard(d: Diary): Promise<HTMLCanvasElement> {
   const gridTop = y;
   y += ROWS * cell + 30;
 
-  // 선생님 한 줄
+  // 답장한 선생님 얼굴·이름 (11-19 담임 선생님 시스템): 선생님 한 줄 왼쪽에 동그라미
+  const faceR = 50;
+  const faceX = x0 + 10 + faceR;
+  const faceY = y + 36;
+  const who = teacherById(d.teacherId);
+  try {
+    const face = await loadImage(teacherFace(who.id, true));
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(faceX, faceY, faceR, 0, Math.PI * 2);
+    ctx.fillStyle = color.paper;
+    ctx.fill();
+    ctx.clip();
+    ctx.drawImage(face, faceX - faceR, faceY - faceR, faceR * 2, faceR * 2);
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(faceX, faceY, faceR, 0, Math.PI * 2);
+    ctx.strokeStyle = color.ink;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  } catch {
+    /* 얼굴을 못 불러도 이름과 한 줄은 그린다 */
+  }
   ctx.save();
-  ctx.translate(x0 + 10, y + 50);
+  ctx.fillStyle = color.ink;
+  ctx.globalAlpha = 0.72;
+  ctx.font = `24px ${ui}`;
+  ctx.textAlign = "center";
+  ctx.fillText(who.name.replace(/ 선생님$/, ""), faceX, faceY + faceR + 32, faceR * 2 + 30);
+  ctx.restore();
+
+  // 선생님 한 줄
+  const faceW = faceR * 2 + 26;
+  ctx.save();
+  ctx.translate(x0 + 10 + faceW, y + 50);
   ctx.rotate(-0.025);
   ctx.fillStyle = color.red;
-  // 도장 자리를 비우고 띄어쓰기 단위로 줄바꿈. 세 줄을 넘으면 글씨를 줄인다
-  const maxW = cw - 250;
+  // 도장·얼굴 자리를 비우고 띄어쓰기 단위로 줄바꿈. 세 줄을 넘으면 글씨를 줄인다
+  const maxW = cw - 250 - faceW;
   const wrap = (px: number) => {
     ctx.font = `${px}px ${pen}`;
     const out: string[] = [""];

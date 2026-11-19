@@ -18,6 +18,8 @@ import { saveDiary, track, type Diary } from "@/lib/store";
 import { rowSpans } from "@/lib/manuscript";
 import { isBirthday } from "@/lib/social";
 import { teacherReply } from "@/lib/teacher";
+import { cleanTeacher, DEFAULT_TEACHER, myTeacher, setLocalTeacher, teacherById, teacherFace, type TeacherId } from "@/lib/teachers";
+import { TeacherByline, TeacherSheet } from "./Teachers";
 import { askTeacher, getConsent, setConsent } from "@/lib/teacherAi";
 import type { WeatherId } from "@/lib/weather";
 import CardSheet from "./CardSheet";
@@ -46,13 +48,21 @@ function newId() {
 const startPlain = () => BG_PICKER && hasPreferredBg();
 
 export default function DiaryEditor() {
-  const { me } = useMe();
+  const { me, refresh } = useMe();
   const [hwOpen, setHwOpen] = useState(false); // 오늘의 숙제(어른이 미션) 검사 시트
   const [date, setDate] = useState<string | null>(null);
   const [today, setToday] = useState<string | null>(null);
   const [lateOpen, setLateOpen] = useState(false);
-  // 우리 반에서 "숙제하러 가기"로 왔을 때: 반 숙제를 보여 주고, 다 쓰면 그 반에 낸다
-  const [classCtx, setClassCtx] = useState<{ id: string; name: string; homework: string | null } | null>(null);
+  // 우리 반에서 "숙제하러 가기"로 왔을 때: 반 숙제를 보여 주고, 다 쓰면 그 반에 낸다 (답장은 그 반 담임)
+  const [classCtx, setClassCtx] = useState<{ id: string; name: string; homework: string | null; teacher: TeacherId } | null>(null);
+  // 답장하는 선생님 (11-19 담임 선생님 시스템): 반 숙제면 우리 반 담임, 아니면 내 담임 (이름표 → 이 기기 → 담임 선생님)
+  const [mine, setMine] = useState<TeacherId>(DEFAULT_TEACHER);
+  const [teacherOpen, setTeacherOpen] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 이름표·이 기기에 정한 내 담임을 읽는다
+    setMine(myTeacher(me?.teacher));
+  }, [me?.teacher]);
+  const replyBy: TeacherId = classCtx?.teacher ?? mine;
   const [weather, setWeather] = useState<WeatherId | null>(null);
   const topic = useTopic(date); // 그날 숙제 (선생님이 건 숙제 → 그날만의 숙제 → 요일 숙제)
   const hw = useHomework(date && date === today ? date : null, !!date && date === today); // 오늘 숙제 검사 (내가 냈나·몇 명이 했나)
@@ -111,8 +121,8 @@ export default function DiaryEditor() {
     setBg(startPlain() ? preferredBg() : null);
     const cls = new URLSearchParams(location.search).get("class");
     if (cls && /^[a-f0-9]{24}$/.test(cls)) {
-      api<{ class: { id: string; name: string }; homework: string | null }>(`/api/classes/${cls}`)
-        .then((r) => setClassCtx({ id: r.class.id, name: r.class.name, homework: r.homework }))
+      api<{ class: { id: string; name: string; teacher?: string }; homework: string | null }>(`/api/classes/${cls}`)
+        .then((r) => setClassCtx({ id: r.class.id, name: r.class.name, homework: r.homework, teacher: cleanTeacher(r.class.teacher) ?? DEFAULT_TEACHER }))
         .catch(() => {});
     }
   }, []);
@@ -125,6 +135,15 @@ export default function DiaryEditor() {
 
   const canSubmit = body.trim().length > 0 || strokes.length > 0;
   const textOk = enoughForPicture(title, body);
+
+  // 내 담임 바꾸기: 이 기기에 남기고, 이름표가 있으면 서버에도 (둘러보기는 이 기기에만)
+  const pickMine = (id: TeacherId) => {
+    setMine(id);
+    setLocalTeacher(id);
+    setTeacherOpen(false);
+    setToast(`이제 ${teacherById(id).name}이 답장해 줘요`);
+    if (me && !me.demo) void api("/api/me", { method: "PATCH", json: { teacher: id } }).then(refresh, () => {});
+  };
 
   // 흰 종이(비상구)·배경을 고르면 AI 그려 줘는 꺼진다
   const pickBg = (id: string | null) => {
@@ -240,7 +259,7 @@ export default function DiaryEditor() {
       ? { line: "생일 축하해요! 생일에 쓴 일기라 도장을 두 번 찍고 싶어요.", stickers: ["bravo", "best"], stamp: "best" }
       : lateDays > 0
         ? { line: "밀린 숙제 발견! 개학 전날 밤 냄새가 나는데요? 그래도 냈으니 통과예요.", stickers: ["bravo", "laugh"], stamp: "cham" }
-        : teacherReply(body + title, weather);
+        : teacherReply(body + title, weather, "", replyBy);
     const draft: Diary = {
       id: newId(),
       date,
@@ -254,6 +273,7 @@ export default function DiaryEditor() {
       stamp: fallback.stamp,
       late: lateDays > 0,
       teacherBy: "rule",
+      teacherId: replyBy,
       secret,
       createdAt: Date.now(),
     };
@@ -417,13 +437,17 @@ export default function DiaryEditor() {
         {done && reading && (
           <div className="teacher" id="teacher">
             <div className="teacher-reading" role="status">
-              {done.body ? "선생님이 읽고 있어요" : "선생님이 그림을 보고 있어요"}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="t-face sm" src={teacherFace(done.teacherId, true)} alt="" width={30} height={30} />
+              {teacherById(done.teacherId).name}
+              {done.body ? "이 읽고 있어요" : "이 그림을 보고 있어요"}
               <span className="dots" />
             </div>
           </div>
         )}
         {done && !reading && (
           <div className="teacher" id="teacher">
+            <TeacherByline id={done.teacherId} line={done.teacher} />
             <div className="teacher-line writing">{done.teacher}</div>
             <StampSvg className="stamp landing" stamp={done.stamp} />
           </div>
@@ -448,8 +472,22 @@ export default function DiaryEditor() {
               <span style={{ fontSize: 14 }}>비밀 일기 (보낼 때 글씨는 크레파스로 가려요)</span>
             </label>
           </div>
+          {/* 답장해 줄 선생님 (11-19 담임 선생님 시스템): 반 숙제면 우리 반 담임(반장이 정함), 아니면 내 담임(여기서 바꿈) */}
+          <div className="t-pick-row">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="t-face" src={teacherFace(replyBy, true)} alt="" width={36} height={36} />
+            <span>
+              <small>{classCtx ? `${classCtx.name} 담임` : "내 담임"}</small>
+              {teacherById(replyBy).name}
+            </span>
+            {!classCtx && (
+              <button type="button" className="linkish" onClick={() => setTeacherOpen(true)}>
+                바꾸기
+              </button>
+            )}
+          </div>
           <button type="button" className="btn" disabled={!canSubmit || aiBusy} onClick={submit}>
-            선생님께 내기
+            {teacherById(replyBy).name}께 내기
           </button>
         </>
       ) : reading ? null : (
@@ -516,6 +554,14 @@ export default function DiaryEditor() {
         }}
       />
       <LoginSheet open={aiLogin} onClose={() => setAiLogin(false)} next="/" why="AI 그림은 이름표가 있으면 하루 한 장 그려 줘요." />
+      <TeacherSheet
+        open={teacherOpen}
+        onClose={() => setTeacherOpen(false)}
+        value={mine}
+        onPick={pickMine}
+        title="내 담임 선생님 고르기"
+        desc="혼자 쓴 일기는 내 담임 선생님이 읽고 그 선생님 말투로 답장해 줘요. 반 숙제는 반장이 정한 우리 반 담임이 답장해요."
+      />
       <ConsentSheet
         open={consentOpen}
         onAnswer={(yes) => {

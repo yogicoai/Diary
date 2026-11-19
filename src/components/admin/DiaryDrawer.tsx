@@ -11,6 +11,7 @@ import { renderThumb } from "@/lib/thumb";
 import { weatherById, type WeatherId } from "@/lib/weather";
 import { useAdmin } from "./AdminShell";
 import { Badge, ErrorBox, fmtAgo, fmtDateKey, Icon, Loading, useAdminGet } from "./kit";
+import { teacherById } from "@/lib/teachers";
 
 type Opened =
   | { private: true; id: string; date: string; createdAt: number; owner: { id: string; nameTag: string } }
@@ -28,6 +29,7 @@ type Opened =
       late: boolean;
       teacher: string;
       teacherBy: "ai" | "rule";
+      teacherId?: string;
       strokes: Stroke[];
       bg: string | null;
       board: { status: "visible" | "pending" | "hidden"; mode: "drawing" | "full"; cardUrl: string; checked: boolean; note: string | null } | null;
@@ -144,7 +146,7 @@ export default function DiaryDrawer({ id, onClose, onChanged }: { id: string | n
               </div>
               {open.teacher && (
                 <div>
-                  <p className="adm-h3">선생님 한 줄 {open.teacherBy === "ai" ? "(AI)" : "(기본)"}</p>
+                  <p className="adm-h3">{teacherById(open.teacherId).name} 한 줄 {open.teacherBy === "ai" ? "(AI)" : "(기본)"}</p>
                   <p className="adm-teacher">{open.teacher}</p>
                 </div>
               )}

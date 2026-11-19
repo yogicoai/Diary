@@ -42,6 +42,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
       late: !!d.late,
       teacher: d.teacher,
       teacherBy: d.teacherBy,
+      teacherId: d.teacherId ?? "homeroom",
       stickers: d.stickers ?? [],
       strokes: d.strokes,
       bg: d.bg,

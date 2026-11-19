@@ -13,6 +13,7 @@ import { isStoredImage } from "@/lib/server/storage";
 import type { Stroke } from "@/lib/crayon";
 import { cleanStickers } from "@/lib/stickers";
 import { cleanStamp } from "@/lib/stamps";
+import { cleanTeacher, DEFAULT_TEACHER } from "@/lib/teachers";
 
 export async function GET(req: NextRequest) {
   return handle(async () => {
@@ -33,6 +34,7 @@ type In = {
   bg?: string | null;
   teacher: string;
   teacherBy?: "ai" | "rule";
+  teacherId?: string;
   stickers?: string[];
   late?: boolean;
   secret: boolean;
@@ -64,6 +66,7 @@ export async function POST(req: NextRequest) {
       bg,
       teacher: String(d.teacher ?? "").slice(0, 60),
       teacherBy: d.teacherBy === "ai" ? ("ai" as const) : ("rule" as const),
+      teacherId: cleanTeacher(d.teacherId) ?? DEFAULT_TEACHER,
       // 위험 신호(care)는 받지 않는다 — 109 안내는 답장을 받은 그 화면에서만 쓰고 이 기기에만 남는다 (민감정보 줄이기)
       stickers: cleanStickers(d.stickers, []),
       stamp: cleanStamp(d.stamp),

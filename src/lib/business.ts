@@ -9,6 +9,11 @@ export const SALES_READY = false; // true 가 되면 실제 결제 흐름으로 
 // 소리 내어 읽기 단추와 가입할 때 남자아이·여자아이 고르기도 안 보인다. 유료판에서 켜려면 true + 이 앱 전용 TYPECAST_API_KEY.
 export const READ_ALOUD = false;
 
+// 선생님 목소리 (11-19 담임 선생님 시스템, Typecast): 도장 받은 뒤 답장 한 줄만 그 선생님 목소리로 (한 줄 약 45크레딧).
+// 사용자 결정 "개발 서버에서 먼저": 개발 서버(next dev) + TYPECAST_API_KEY 일 때만 켜진다 (npm run dev:mem -- --voice ../todo/.env.local).
+// 배포 사이트는 이 앱 전용 Typecast 키가 생기면 live = true (+ Vercel 에 TYPECAST_API_KEY)
+export const TEACHER_VOICE = { live: false };
+
 // AI 그림 = 일기 글로 크레파스 그림 그려 받기 (11-11 클라이언트 피드백 "글을 쓰면 AI 가 그림을", 사용자 결정: 고르는 단추로·하루 1장·GPT 낮은 품질).
 // 11-12 부터 그림은 AI 하나로: 글을 쓰면 AI 가 1차 그림 → 부족한 건 크레파스로 2차 완성. 한 장 약 6원(그림 gpt-image-1-mini 낮은 품질 + 장면 정리 Claude) — 이름표 있는 사람만 하루 perDay 장,
 // 하루 전체 dailyCap 장(약 1,800원)이 넘으면 그날은 멈춘다 (lib/server/picture.ts).

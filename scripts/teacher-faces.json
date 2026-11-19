@@ -1,0 +1,29 @@
+{
+  "common": "A child's crayon drawing on white drawing paper, in exactly the same hand-drawn crayon style as the reference picture: waxy crayon strokes with visible paper texture, soft scribbled shading, rosy round cheeks, simple cute proportions, bright but gentle colors. A friendly portrait of a Korean elementary school teacher from the 1990s, upper body only (head and shoulders, a little of the hands), centered, facing the viewer, the face large and clearly visible. Plain white paper background with almost nothing else, no frame, no border, no text, no letters, no numbers, no logo. Not a photo, not 3D, not anime, no gradients. A generic made-up person, not resembling any real or famous person.",
+  "items": [
+    {
+      "id": "homeroom",
+      "who": "a warm young woman homeroom teacher in her early 30s, short black bob hair, a soft yellow cardigan over a white blouse, holding a red colored pencil near her cheek, a kind playful smile with eyes curved like half moons"
+    },
+    {
+      "id": "dean",
+      "who": "a strict-looking middle-aged man, the student discipline teacher in his 50s, thick bushy black eyebrows, short neat hair with a little gray at the sides, square black glasses, a navy suit jacket and a dark red necktie, arms crossed, holding a clipboard, a stern frown that is secretly about to break into a smile (one corner of his mouth twitching up)"
+    },
+    {
+      "id": "principal",
+      "who": "a kind elderly man school principal in his 60s, mostly bald head with white hair on the sides, round gold-rimmed glasses, a gray suit with a striped necktie and a small flower brooch on the lapel, standing behind a small wooden podium with a microphone, mouth open as if giving a long morning assembly speech, very proud expression"
+    },
+    {
+      "id": "pe",
+      "who": "an energetic man PE teacher in his 30s, short spiky black hair, a blue tracksuit with white stripes on the shoulders, a silver whistle on a red string around his neck, a big confident grin showing teeth, one fist raised in a cheering pose"
+    },
+    {
+      "id": "art",
+      "who": "a dreamy woman art teacher in her 40s, curly brown hair tied loosely with a few curls falling down, a red beret, a light green apron with colorful paint and crayon smudges, holding a fat crayon in one hand, eyes sparkling as if admiring a picture"
+    },
+    {
+      "id": "nurse",
+      "who": "a gentle woman school nurse in her late 30s, black hair in a low ponytail, a white coat over a light pink blouse, a small red cross pin on the coat, holding a small adhesive bandage, a calm caring smile with soft eyes"
+    }
+  ]
+}
