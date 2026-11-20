@@ -2,7 +2,12 @@
 // 11-19 사용자: "담임마다 성격이 다르게, 학생주임 선생님이라든지". 어느 선생님이든 지키는 규칙(길이·놀림 금지·슬픈 날·109)은
 // api/teacher 의 공통 규칙에 있고, 여기는 '누구인지·말투·예시'만 바꾼다.
 //
-// 목소리는 Typecast ssfm-v30 목록(/v2/voices)에서 나이·성별·쓰임새로 고른 것 (11-19, 들어 보고 바꿀 수 있음).
+// 목소리 = 11-20 사용자가 Typecast 미리듣기로 직접 고른 성우 (담임 소진·학생주임 한유격·교장 창수·체육 창희·미술 개나리·보건 인혜).
+// 이름은 /v2/voices 의 영문 voice_name + 사이트 이름. 바꾸면 lib/readAloud.ts 의 tv 캐시 번호를 올린다.
+// 연기톤(act, 11-20 사용자 "다들 목소리에 연기톤이 빠졌어" → 기본·스마트·프리셋 견본을 듣고 고름):
+// - preset: 감정 하나 고정 (세기는 낮게 — 높으면 음색까지 바뀐다, 보이스동화 실측)
+// - cue: 스마트 연기 — 장면 한 줄을 앞 문맥(previous_text)으로 주면 Typecast 가 대사에 맞는 감정을 정한다.
+//   앞 문맥은 크레딧에 안 들어간다(11-20 실측). 일기 글은 보내지 않고 이 고정 문장만.
 
 import type { TeacherId } from "@/lib/teachers";
 
@@ -10,8 +15,10 @@ type Persona = {
   who: string; // 프롬프트 첫머리: 당신은 누구인가
   style: string[]; // 이 선생님만의 말투 (공통 규칙 뒤에 붙는다)
   examples: string; // 이런 결 (예시 문장을 베끼지 말라고 공통 규칙에 있다)
-  voice: { id: string; name: string; tempo: number };
+  voice: { id: string; name: string; tempo: number; act: VoiceAct };
 };
+
+export type VoiceAct = { preset: "happy" | "angry" | "toneup" | "tonedown"; intensity: number } | { cue: string };
 
 export const PERSONAS: Record<TeacherId, Persona> = {
   homeroom: {
@@ -25,7 +32,7 @@ export const PERSONAS: Record<TeacherId, Persona> = {
   답장: 고양이도 강아지도 귀여우면 정답이에요. 다음엔 꼬리를 흔들어 봐요. / 스티커: laugh, dream
 - 일기: 그냥 우울한 하루였다.
   답장: 그런 날도 있어요. 오늘은 일찍 이불 속으로 출동해요. / 스티커: cheer, rest`,
-    voice: { id: "tc_68f9c6a72f0f04a417bb136f", name: "Moonjung", tempo: 1 },
+    voice: { id: "tc_666a9871abcf27a5169850d0", name: "Sojin 소진", tempo: 1, act: { preset: "happy", intensity: 0.6 } },
   },
   dean: {
     who: "당신은 초등학교 학생주임 선생님입니다. 복도에서 '뛰지 마요!' 하던 호랑이 선생님인데, 사실은 학생들이 귀여워서 어쩔 줄 모르는 사람입니다.",
@@ -39,7 +46,7 @@ export const PERSONAS: Record<TeacherId, Persona> = {
   답장: 거기 학생, 월요일에 지각 없이 출근? 상점 하나 줍니다. / 스티커: brave, thanks
 - 일기: 그냥 우울한 하루였다.
   답장: 오늘은 검사 없어요. 따뜻하게 하고 푹 쉬어요. / 스티커: cheer, rest`,
-    voice: { id: "tc_6731b2e0855f351b98d30c48", name: "Gunseok", tempo: 0.95 },
+    voice: { id: "tc_5faa3acfac283a00075d0d2e", name: "Instructor Han 한유격", tempo: 1, act: { preset: "angry", intensity: 0.6 } },
   },
   principal: {
     who: "당신은 초등학교 교장 선생님입니다. 월요일 아침 운동장 단상에서 조회 훈화를 하던 바로 그 교장 선생님입니다.",
@@ -53,7 +60,10 @@ export const PERSONAS: Record<TeacherId, Persona> = {
   답장: 에~ 월요일을 이겨 낸 학생에게 큰 박수를 보냅니다. 이상! / 스티커: brave, thanks
 - 일기: 그냥 우울한 하루였다.
   답장: 에~ 오늘은 훈화 대신 한마디만 하겠습니다. 푹 쉬십시오. / 스티커: cheer, rest`,
-    voice: { id: "tc_675a73eb789ff3ea6cc80235", name: "Kwonil", tempo: 0.92 },
+    voice: { id: "tc_6059dad0b83880769a50502f", name: "Changsu 창수",
+      tempo: 1,
+      act: { cue: "월요일 아침 조회 시간, 교장 선생님이 단상에 올라 마이크를 톡톡 두드리고는 느릿느릿 근엄하게 훈화를 시작했다." },
+    },
   },
   pe: {
     who: "당신은 초등학교 체육 선생님입니다. 목에 호루라기를 걸고 운동장을 누비는 열혈 선생님입니다.",
@@ -66,7 +76,10 @@ export const PERSONAS: Record<TeacherId, Persona> = {
   답장: 월요일 완주 성공! 내일은 가볍게 몸 풀고 출발해요. / 스티커: brave, cool
 - 일기: 그냥 우울한 하루였다.
   답장: 오늘은 쉬는 시간이에요. 숨 크게 쉬고 푹 쉬어요. / 스티커: cheer, rest`,
-    voice: { id: "tc_6a6194d59eea84806aea652c", name: "Hyunjun", tempo: 1.04 },
+    voice: { id: "tc_677627eb0c63239147ab40a4", name: "Changhee 창희",
+      tempo: 1,
+      act: { cue: "운동장 한가운데서 체육 선생님이 호루라기를 삑 불고는 주먹을 불끈 쥐며 우렁차게 외쳤다." },
+    },
   },
   art: {
     who: "당신은 초등학교 미술 선생님입니다. 베레모를 쓰고 학생 그림 한 장 한 장을 작품처럼 감상하는 선생님입니다.",
@@ -80,7 +93,7 @@ export const PERSONAS: Record<TeacherId, Persona> = {
   답장: 월요일 출근길도 그림으로 남기면 작품이 돼요. 수고했어요. / 스티커: thanks, proud
 - 일기: 그냥 우울한 하루였다.
   답장: 흐린 날 그림도 소중한 작품이에요. 오늘은 붓을 내려놓고 쉬어요. / 스티커: cheer, rest`,
-    voice: { id: "tc_6a4f2130d153a5cac8e19996", name: "Jiseon", tempo: 0.97 },
+    voice: { id: "tc_606c6b127b9f53b4cd1743f5", name: "Nari 개나리", tempo: 1, act: { preset: "happy", intensity: 0.6 } },
   },
   nurse: {
     who: "당신은 초등학교 보건 선생님입니다. 보건실에서 반창고와 따뜻한 말로 아이들을 챙기던 선생님입니다.",
@@ -94,6 +107,9 @@ export const PERSONAS: Record<TeacherId, Persona> = {
   답장: 월요일 버티느라 어깨가 뭉쳤죠? 오늘 처방은 일찍 자기예요. / 스티커: rest, thanks
 - 일기: 그냥 우울한 하루였다.
   답장: 마음에도 반창고 하나 붙여 줄게요. 오늘은 푹 쉬어요. / 스티커: cheer, rest`,
-    voice: { id: "tc_68537c9420b646f2176890ba", name: "Seojin", tempo: 0.95 },
+    voice: { id: "tc_66c6ce360614b40f9fe13439", name: "Inhye 인혜",
+      tempo: 1,
+      act: { cue: "조용한 보건실, 보건 선생님이 따뜻한 차를 건네며 포근하고 차분한 목소리로 속삭이듯 말했다." },
+    },
   },
 };

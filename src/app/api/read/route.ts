@@ -10,7 +10,7 @@
 import { z } from "zod";
 import { READ_ALOUD, TEACHER_VOICE } from "@/lib/business";
 import { readScript, READ_TEMPO } from "@/lib/readScript";
-import { PERSONAS } from "@/lib/server/teacherPersona";
+import { PERSONAS, type VoiceAct } from "@/lib/server/teacherPersona";
 import { TEACHER_IDS } from "@/lib/teachers";
 
 const API = "https://api.typecast.ai";
@@ -69,7 +69,14 @@ export function GET() {
   return Response.json({ on: kidOn(), teacher: teacherOn() });
 }
 
-async function speak(key: string, voiceId: string, text: string, tempo: number): Promise<Response> {
+// 선생님 연기톤 → Typecast prompt (ssfm-v30). 아이 목소리는 연기 없이 기본 목소리
+function actPrompt(act: VoiceAct) {
+  return "cue" in act
+    ? { emotion_type: "smart", previous_text: act.cue }
+    : { emotion_type: "preset", emotion_preset: act.preset, emotion_intensity: act.intensity };
+}
+
+async function speak(key: string, voiceId: string, text: string, tempo: number, act?: VoiceAct): Promise<Response> {
   const used = await usedThisMonth(key);
   if (used !== null && used + text.length > SAFE_LIMIT) {
     return Response.json({ error: "month_limit" }, { status: 429 });
@@ -82,6 +89,7 @@ async function speak(key: string, voiceId: string, text: string, tempo: number):
       text,
       model: MODEL,
       language: "kor",
+      ...(act ? { prompt: actPrompt(act) } : {}),
       output: { audio_format: "mp3", audio_tempo: tempo }, // 빠르기는 output 안에만 먹는다 (보이스동화 실측)
     }),
   });
@@ -121,7 +129,7 @@ export async function POST(req: Request) {
     const line = input.data.line.replace(/["'“”‘’]/g, "").replace(/\s+/g, " ").trim();
     if (!line) return Response.json({ error: "empty" }, { status: 400 });
     const v = PERSONAS[input.data.teacher].voice;
-    return speak(key, v.id, line, v.tempo);
+    return speak(key, v.id, line, v.tempo, v.act);
   }
 
   // 아이 목소리: 일기 읽기

@@ -66,7 +66,7 @@ function hash(s: string): string {
 
 /** 선생님 목소리로 답장 한 줄. 받은 소리는 이 기기에 두고 다시 부르지 않는다 (목소리를 바꾸면 v 를 올린다). 실패하면 Error(서버 error 코드) */
 export async function getTeacherVoice(teacher: string, line: string): Promise<Blob> {
-  const key = `tv1:${teacher}:${hash(line)}`;
+  const key = `tv3:${teacher}:${hash(line)}`;
   try {
     const hit = await get<Blob>(key);
     if (hit) return hit;
