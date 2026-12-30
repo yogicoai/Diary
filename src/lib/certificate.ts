@@ -1,5 +1,6 @@
 // 상장 그림 (1080×1350, 인스타 4:5). 옛날 학교 상장 모양 + 참 잘했어요 도장.
 
+import { APP_NAME } from "./brand";
 import { drawStamp } from "./card";
 
 function cssVar(el: HTMLElement, name: string, fallback: string) {
@@ -26,8 +27,8 @@ export async function renderCertificate(a: { label: string; detail: string; name
   const red = cssVar(document.documentElement, "--red", "#d63d2f");
   try {
     await Promise.all([
-      document.fonts.load(`700 80px ${kid}`, a.label + "상장"),
-      document.fonts.load(`40px ${ui}`, a.detail + a.nameTag + "위 어린이는 그래서 이 상장을 줍니다 참잘했어요그림일기선생님"),
+      document.fonts.load(`700 80px ${kid}`, a.label + "상장선생님" + APP_NAME),
+      document.fonts.load(`40px ${ui}`, a.detail + a.nameTag + "위 어린이는 그 마음이 참 예뻐서 이 상장을 줍니다."),
     ]);
   } catch {
     /* 기본 글꼴로 */
@@ -84,7 +85,7 @@ export async function renderCertificate(a: { label: string; detail: string; name
   ctx.font = `38px ${ui}`;
   ctx.fillText(`${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`, W / 2, 1010);
   ctx.font = `700 50px ${kid}`;
-  ctx.fillText("참 잘했어요 그림일기 선생님", W / 2 - 40, 1120);
+  ctx.fillText(`${APP_NAME} 선생님`, W / 2 - 40, 1120);
   drawStamp(ctx, W / 2 + 330, 1100, 92, red, kid);
 
   return c;

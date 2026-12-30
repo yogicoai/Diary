@@ -1,10 +1,10 @@
 // AI 그림 = 일기 글로 크레파스 그림 그려 받기 (11-11 클라이언트 피드백 "글을 쓰면 AI 가 그림을 그려 주기",
-// 사용자 결정: 고르는 단추로·하루 1장·GPT 낮은 품질. 기본은 그대로 직접 그리기).
+// 사용자 결정: GPT 낮은 품질, 12-30 부터 한 사람 하루 3번(다시 그리기까지, business.ts AI_PICTURE).
 //
 //   일기 글 → Claude(Haiku 5.5, 선생님 한 줄과 같은 모델)가 '그릴 장면'만 영어로 짧게 정리
-//          → gpt-image-1-mini(낮은 품질)가 그림칸 배경과 같은 크레파스 화풍 참고 그림(assets/picture-ref.jpg)을 보고 그린다
+//          → gpt-image-2.5-flare(낮은 품질)가 그림칸 배경과 같은 크레파스 화풍 참고 그림(assets/picture-ref.jpg)을 보고 그린다
 //          → 가운데 4:3 · 1000×750 webp (그림칸 배경과 같은 크기) → 저장소(카페24 ai/달)
-//   OpenAI 에는 일기 글이 아니라 장면 설명만 간다. 한 장 약 6원 (11-11 시험: drafts/picture/run.mjs)
+//   OpenAI 에는 일기 글이 아니라 장면 설명만 간다. 한 장에 얼마 드는지는 부를 때마다 적어 둔다 (lib/server/aiCost.ts → 교무실 AI 비용)
 //   키: ANTHROPIC_API_KEY · OPENAI_API_KEY (서버 환경변수에만)
 
 import { readFile } from "node:fs/promises";
@@ -13,14 +13,42 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import sharp from "sharp";
 import { z } from "zod";
+import { addCost, haikuUsd, imageUsd, type ImageUsage } from "./aiCost";
+import { kstKey } from "./awards";
 import { HttpError } from "./http";
 
 const SCENE_MODEL = "claude-haiku-5-5";
-const IMAGE_MODEL = "gpt-image-1-mini";
+// 가장 낮은 버전 (사용자 결정). 12-30: 쓰던 gpt-image-1-mini 가 2026-12-01 에 종료돼서 바꿈. 종료 예정이 없는 모델 중 낮은 품질이 가장 싸다
+// (gpt-image-2 는 값이 같지만 2027-02-10 종료, gpt-image-2.6-flare 는 낮은 품질도 그림 토큰이 4배). 바꾸면 aiCost.ts 단가도 같이
+const IMAGE_MODEL = "gpt-image-2.5-flare";
 const IMAGE_QUALITY = "low";
+const IMAGE_COMPLEXITY = "low"; // 그리기 전에 구상하는 정도 (안 적으면 high = 더 느리다)
 
 export function pictureReady() {
   return !!process.env.OPENAI_API_KEY && !!process.env.ANTHROPIC_API_KEY;
+}
+
+/** 그림 모델이 살아 있나 (무료 조회, 10분 동안 기억). 예전 모델이 종료된 걸 한 달 가까이 몰랐어서 교무실 '시설 점검'에 보여 준다 */
+let modelState: { until: number; on: boolean; note: string } | null = null;
+export async function pictureModelState(): Promise<{ on: boolean; note: string }> {
+  if (!process.env.OPENAI_API_KEY) return { on: false, note: "OPENAI_API_KEY 없음" };
+  if (modelState && modelState.until > Date.now()) return modelState;
+  let on = false;
+  let note = "확인 못 함";
+  try {
+    const res = await fetch(`https://api.openai.com/v1/models/${IMAGE_MODEL}`, {
+      headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(4_000),
+    });
+    const end = res.ok ? ((await res.json()) as { shutdown_date?: string | null }).shutdown_date : null;
+    on = res.ok && (!end || end > kstKey());
+    note = !res.ok ? `${IMAGE_MODEL} 응답 ${res.status}` : end ? `${IMAGE_MODEL} ${end} 종료` : IMAGE_MODEL;
+  } catch {
+    /* 연결이 안 되면 '확인 못 함' */
+  }
+  modelState = { until: Date.now() + 10 * 60_000, on, note };
+  return modelState;
 }
 
 const SCENE_SYSTEM = `당신은 그림일기의 '그림 칸'에 들어갈 장면을 정리합니다. 어른이 쓴 그림일기(제목·날씨·글)를 읽고, 크레파스 그림 한 장으로 그릴 장면을 영어로 짧게 씁니다.
@@ -53,6 +81,7 @@ export async function sceneOf(d: { title: string; body: string; weather: string 
       },
     ],
   });
+  addCost("picture:scene", haikuUsd(res.usage));
   // Haiku 5.5 는 서버 대체 모델(fallbacks)이 없다 — 거절이면 그리지 않는다
   if (res.stop_reason === "refusal" || !res.parsed_output?.ok) return null;
   const scene = res.parsed_output.scene.trim();
@@ -71,7 +100,7 @@ let refImage: Buffer | null = null;
 export async function drawScene(scene: string): Promise<Buffer> {
   refImage ??= await readFile(join(process.cwd(), "assets/picture-ref.jpg"));
   const form = new FormData();
-  const fields = { model: IMAGE_MODEL, prompt: [COMMON, STYLE, `Scene: ${scene}`].join("\n\n"), size: "1536x1024", quality: IMAGE_QUALITY, n: "1", output_format: "png" };
+  const fields = { model: IMAGE_MODEL, prompt: [COMMON, STYLE, `Scene: ${scene}`].join("\n\n"), size: "1536x1024", quality: IMAGE_QUALITY, complexity: IMAGE_COMPLEXITY, n: "1", output_format: "png" };
   for (const [k, v] of Object.entries(fields)) form.append(k, v);
   form.append("image[]", new Blob([new Uint8Array(refImage)], { type: "image/jpeg" }), "ref.jpg");
   const res = await fetch("https://api.openai.com/v1/images/edits", {
@@ -86,7 +115,8 @@ export async function drawScene(scene: string): Promise<Buffer> {
     if (res.status === 400) throw new HttpError(400, "draw", "이 일기는 그림으로 그리기 어려워요. 직접 그려 볼까요?");
     throw new HttpError(502, "draw", "그림을 그리지 못했어요. 잠시 뒤에 다시 해 주세요");
   }
-  const data = (await res.json()) as { data?: { b64_json?: string }[] };
+  const data = (await res.json()) as { data?: { b64_json?: string }[]; usage?: ImageUsage };
+  if (data.usage) addCost("picture:draw", imageUsd(data.usage));
   const b64 = data.data?.[0]?.b64_json;
   if (!b64) throw new HttpError(502, "draw", "그림을 그리지 못했어요. 잠시 뒤에 다시 해 주세요");
   const raw = Buffer.from(b64, "base64");

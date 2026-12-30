@@ -9,6 +9,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api, ApiError } from "@/lib/api";
+import { APP_NAME } from "@/lib/brand";
 import { useMe } from "@/lib/me";
 import { Icon, type IconName } from "./kit";
 
@@ -29,6 +30,7 @@ const NAV: { href: string; label: string; icon: IconName; todo?: boolean }[] = [
   { href: "/admin/classes", label: "반", icon: "class" },
   { href: "/admin/topics", label: "숙제 내기", icon: "pencil" },
   { href: "/admin/board", label: "게시판 검사", icon: "board", todo: true },
+  { href: "/admin/costs", label: "AI 비용", icon: "coin" },
 ];
 
 function activeHref(path: string | null): string | null {
@@ -44,9 +46,9 @@ function Brand() {
   return (
     <span className="adm-brand">
       <span className="adm-mark" aria-hidden="true">
-        참
+        {APP_NAME[0]}
       </span>
-      참 잘했어요 교무실
+      {APP_NAME} 교무실
     </span>
   );
 }

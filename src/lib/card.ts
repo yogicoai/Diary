@@ -2,6 +2,7 @@
 // 글꼴과 색은 지금 화면의 CSS 변수에서 읽어서, 고른 일기장 테마가 그대로 카드에 나온다.
 
 import { bgImage, loadImage } from "./backgrounds";
+import { APP_NAME } from "./brand";
 import { crayonPattern, renderStrokes } from "./crayon";
 import { drawSticker, STICKERS } from "./stickers";
 import { stampDraw } from "./stamps";
@@ -37,7 +38,7 @@ export async function renderCard(d: Diary): Promise<HTMLCanvasElement> {
   };
 
   const allText =
-    d.title + d.body + koreanDate(d.date) + d.teacher + teacherById(d.teacherId).name + "참잘했어요날씨제목어른이그림일기" + STICKERS.map((s) => s.text).join("");
+    d.title + d.body + koreanDate(d.date) + d.teacher + teacherById(d.teacherId).name + "참잘했어요날씨제목" + APP_NAME + STICKERS.map((s) => s.text).join("");
   try {
     await Promise.all([
       document.fonts.load(`64px ${kid}`, allText),
@@ -332,7 +333,7 @@ export async function renderCard(d: Diary): Promise<HTMLCanvasElement> {
   ctx.globalAlpha = 0.45;
   ctx.font = `30px ${ui}`;
   ctx.textAlign = "center";
-  ctx.fillText("참 잘했어요 · 어른이 그림일기", CARD_W / 2, CARD_H - 60);
+  ctx.fillText(APP_NAME, CARD_W / 2, CARD_H - 60);
   ctx.globalAlpha = 1;
   ctx.textAlign = "left";
 

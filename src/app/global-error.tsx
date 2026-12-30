@@ -3,6 +3,7 @@
 // 맨 바깥(레이아웃)까지 멈췄을 때: 레이아웃이 없어 일기장 테마·글꼴이 안 들어오므로 아주 단순한 종이 화면으로 (기본 영어 화면 대신)
 
 import { useEffect } from "react";
+import { pageTitle } from "@/lib/brand";
 
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
@@ -21,7 +22,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
           fontFamily: "system-ui, sans-serif",
         }}
       >
-        <title>잠깐 멈췄어요 · 참 잘했어요</title>
+        <title>{pageTitle("잠깐 멈췄어요")}</title>
         <main style={{ maxWidth: 360, padding: 24, textAlign: "center" }}>
           <p style={{ fontSize: 22, fontWeight: 700, margin: "0 0 10px" }}>앗, 크레파스가 부러졌어요</p>
           <p style={{ margin: "0 0 22px", lineHeight: 1.6 }}>잠깐 문제가 생겼어요. 저장한 일기는 그대로 있어요.</p>

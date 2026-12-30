@@ -388,6 +388,9 @@
   .adm-stats.five {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
+  .adm-stats.four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .adm-stat {
   display: block;
@@ -1294,4 +1297,31 @@ a.adm-name:hover {
 }
 .adm-field em.warn {
   color: var(--a-amber);
+}
+
+/* AI 비용: 선생님 얼굴 + 이름 */
+.adm .adm-teacher {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.adm .adm-teacher img {
+  border-radius: 50%;
+}
+.adm .adm-teacher small {
+  display: block;
+  color: var(--a-faint);
+  font-size: 12px;
+}
+/* 휴대폰에서도 옆으로 밀지 않고 다 보이는 표 */
+.adm .adm-table.fit {
+  min-width: 0;
+}
+.adm .adm-table.fit :is(th, td) {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .adm .adm-table.fit :is(th, td) {
+    padding-inline: 8px;
+  }
 }

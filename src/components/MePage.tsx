@@ -9,10 +9,11 @@ import { api } from "@/lib/api";
 import { canvasToBlob } from "@/lib/card";
 import { renderCertificate } from "@/lib/certificate";
 import { useMe } from "@/lib/me";
-import { READ_ALOUD } from "@/lib/business";
+import { READ_ALOUD, TEACHER_TALK } from "@/lib/business";
 import { setReadVoice } from "@/lib/readAloud";
 import { ageOf, birthProblem, gradeText, SCHOOL } from "@/lib/social";
 import { dropDiariesOf, setDiaryOwner } from "@/lib/store";
+import { myTeacher, teacherFace } from "@/lib/teachers";
 import { openDemoSheet } from "./BetaBar";
 import { BrandMark, StampSvg } from "./Icons";
 import StickerBoard from "./StickerBoard";
@@ -149,6 +150,8 @@ export default function MePage() {
 
   const streak = stats?.streak ?? 0;
   const goal = GOALS.find((g) => g > streak) ?? null;
+  // 선생님과 상담하기: 한 달 개근상을 받으면 열린다 (개발 서버는 미리 열려 있다, api/talk)
+  const talkOpen = process.env.NODE_ENV !== "production" || awards.some((a) => a.kind === "streak30" || a.kind === "streak100");
 
   return (
     <main className="app">
@@ -223,6 +226,16 @@ export default function MePage() {
               </span>
             </div>
           )}
+
+          <Link href="/talk" className={`talk-door${talkOpen ? " open" : ""}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="t-face" src={teacherFace(myTeacher(me.teacher), true)} alt="" width={44} height={44} />
+            <span>
+              <b>선생님과 상담하기</b>
+              <small>{talkOpen ? "그동안 쓴 일기로 둘이서 이야기해요" : `${TEACHER_TALK.days}일 개근하면 열려요 · 지금 ${Math.min(streak, TEACHER_TALK.days)}일`}</small>
+            </span>
+            <i>{talkOpen ? "들어가기" : "잠김"}</i>
+          </Link>
 
           <StickerBoard />
 

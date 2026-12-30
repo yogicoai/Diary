@@ -62,7 +62,7 @@ export function Badge({ tone = "gray", children }: { tone?: "gray" | "blue" | "g
 }
 
 export type Person = {
-  login: "google" | "id" | "dev";
+  login: "google" | "kakao" | "id" | "dev";
   email: string | null;
   loginId: string | null;
   staff: "developer" | "company" | null;
@@ -81,6 +81,7 @@ export function PersonBadges({ p }: { p: Pick<Person, "staff" | "banned"> }) {
 
 export function loginText(p: Pick<Person, "login" | "email" | "loginId">): { kind: string; detail: string } {
   if (p.login === "id") return { kind: "아이디", detail: p.loginId ?? "" };
+  if (p.login === "kakao") return { kind: "카카오", detail: "카카오 계정 (이메일은 안 받아요)" };
   if (p.login === "dev") return { kind: "개발용", detail: "개발 중 시험 로그인" };
   return { kind: "구글", detail: p.email ?? "" };
 }
@@ -230,7 +231,7 @@ export function Confirm({
 }
 
 /* ── 아이콘 (선 하나 굵기 1.8) ── */
-export type IconName = "dashboard" | "users" | "class" | "board" | "pencil" | "external" | "logout" | "key" | "search" | "close" | "back" | "lock" | "chevron";
+export type IconName = "dashboard" | "users" | "class" | "board" | "pencil" | "external" | "logout" | "key" | "search" | "close" | "back" | "lock" | "chevron" | "coin";
 
 const PATHS: Record<IconName, ReactNode> = {
   dashboard: (
@@ -284,6 +285,12 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   chevron: <path d="m9 5.5 6.5 6.5L9 18.5" />,
+  coin: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M7.8 9l2 6.2L12 9.6l2.2 5.6 2-6.2M7 12h10" />
+    </>
+  ),
 };
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {

@@ -6,6 +6,7 @@ import { bgImage } from "@/lib/backgrounds";
 import { renderStrokes } from "@/lib/crayon";
 import { shortDate, todayKey } from "@/lib/date";
 import { listDiaries, onDiariesChange, type Diary } from "@/lib/store";
+import { APP_NAME } from "@/lib/brand";
 import { BOOK } from "@/lib/business";
 import { useMe } from "@/lib/me";
 import { isBirthday } from "@/lib/social";
@@ -108,7 +109,7 @@ export default function DiaryShelf() {
   return (
     <main className="app">
       <header className="topbar">
-        <Link href="/?cover=1" className="brand" aria-label="참 잘했어요 처음으로">
+        <Link href="/?cover=1" className="brand" aria-label={`${APP_NAME} 처음으로`}>
           <BrandMark className="brand-mark" />
           <span>
             <span className="brand-name">내 일기장</span>

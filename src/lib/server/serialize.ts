@@ -1,7 +1,7 @@
 // DB 문서 → 화면으로 보내는 모양
 
 import type { AwardDoc, ClassDoc, DiaryDoc, UserDoc } from "./db";
-import type { SessionUser } from "./session";
+import { loginKind, type SessionUser } from "./session";
 import { ageOf, nameTag } from "@/lib/social";
 import { DEFAULT_TEACHER } from "@/lib/teachers";
 
@@ -13,6 +13,7 @@ export function meToClient(u: SessionUser, admin: boolean) {
     birth: u.birth ?? null, // 본인 화면에만 (이름표 고치기·생일 축하)
     kid: u.kid ?? null,
     teacher: u.teacher ?? null, // 내 담임 (없으면 화면이 이 기기에서 고른 선생님 → 담임 선생님)
+    login: loginKind(u), // 카카오·구글 중 어디로 들어왔나 (로그인 화면의 '지난번에 여기로')
     email: u.email,
     nameTag: nameTag(u),
     admin,

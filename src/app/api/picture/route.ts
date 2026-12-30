@@ -1,5 +1,5 @@
-// AI 그림 그려 받기 (11-11, lib/server/picture.ts): 이름표 있는 사람만 하루 AI_PICTURE.perDay 장 (개발 서버는 제한 없음).
-//   GET  = 오늘 남은 장수 + 오늘 그린 그림 (다시 깔 수 있게)
+// AI 그림 그려 받기 (11-11, lib/server/picture.ts): 이름표 있는 사람만 하루 AI_PICTURE.perDay 번, 다시 그리는 것까지 (개발 서버는 제한 없음).
+//   GET  = 오늘 남은 횟수 + 오늘 그린 그림들 (마음에 드는 걸로 바꿔 깔 수 있게)
 //   POST = 일기 글(제목·날씨·본문)로 그리기 → { url, left }. 둘러보기(예제 일기장)는 requireUser 가 막는다
 // 화면은 이 기기에서 국외 이전 동의(AI 그림)를 받은 뒤에만 부른다 (components/PictureConsentSheet).
 
@@ -16,8 +16,8 @@ import { weatherById } from "@/lib/weather";
 
 export const maxDuration = 60; // 장면 정리 + 그림 AI 가 15초 안팎 걸린다
 
-/** 개발 서버(next dev)에선 한 사람 하루 장수를 세지 않는다 (11-12 사용자 "개발단에서는 무한으로, 테스트니까").
- *  배포한 서버(운영 빌드, 베타 포함)는 누구나 들어오니 하루 한 장 그대로. 하루 전체 dailyCap 은 어디서나 지킨다 */
+/** 개발 서버(next dev)에선 한 사람 하루 횟수를 세지 않는다 (11-12 사용자 "개발단에서는 무한으로, 테스트니까").
+ *  배포한 서버(운영 빌드, 베타 포함)는 누구나 들어오니 하루 perDay 번 (12-30 사용자 "수정까지 해서 한 사람당 3회"). 하루 전체 dailyCap 은 어디서나 지킨다 */
 const unlimited = () => process.env.NODE_ENV !== "production";
 
 export async function GET(req: NextRequest) {
@@ -25,12 +25,12 @@ export async function GET(req: NextRequest) {
     const user = await requireUser(req);
     // 그림 AI 키가 있고, 둘러보기가 아니고, 그림을 보관할 수 있어야 준비됨 (보관함이 고장이면 안내 판이 처음부터 "준비 중")
     const ready = pictureReady() && !user.demoView && (await storageReady(`ai/${kstKey().slice(0, 7)}`));
-    if (!ready) return json({ ready, left: 0, url: null, unlimited: false });
+    if (!ready) return json({ ready, left: 0, urls: [], unlimited: false });
     const { pictures } = await cols();
     const today = await pictures.find({ userId: user._id, day: kstKey() }).sort({ slot: 1 }).toArray();
-    const done = today.filter((p) => p.status === "done" && p.url);
+    const urls = today.flatMap((p) => (p.status === "done" && p.url ? [p.url] : []));
     const left = unlimited() ? null : Math.max(0, AI_PICTURE.perDay - today.length);
-    return json({ ready, left, url: done.at(-1)?.url ?? null, unlimited: unlimited() });
+    return json({ ready, left, urls, unlimited: unlimited() });
   });
 }
 
@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
     assertSameOrigin(req);
     const user = await requireUser(req);
     if (!pictureReady()) throw new HttpError(503, "not_ready", "그림 AI 가 아직 준비 중이에요");
-    assertRate(`pic:${clientIp(req)}`, unlimited() ? 100 : 10, 60 * 60 * 1000);
+    assertRate(`pic:${clientIp(req)}`, unlimited() ? 100 : AI_PICTURE.perDay * 10, 60 * 60 * 1000); // 같은 인터넷(회사·집)에서 한 시간에 열 사람 몫까지
     const body = await readJson<{ title?: string; body?: string; weather?: string | null }>(req);
     const title = String(body.title ?? "").trim().slice(0, 30);
     const text = String(body.body ?? "").trim().slice(0, 240);
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
         if (!(e instanceof MongoServerError && e.code === 11000)) throw e;
       }
     }
-    if (!slotId) throw new HttpError(429, "used", "오늘 그림은 다 그렸어요. 내일 또 그려 줄게요");
+    if (!slotId) throw new HttpError(429, "used", `오늘 그림 ${AI_PICTURE.perDay}번을 다 썼어요. 내일 또 그려 줄게요`);
 
     let image: Buffer;
     try {

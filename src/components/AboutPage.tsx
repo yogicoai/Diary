@@ -8,6 +8,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { APP_NAME } from "@/lib/brand";
+import { AI_PICTURE, DIARY_PER_DAY, TEACHER_TALK } from "@/lib/business";
 import { renderCard } from "@/lib/card";
 import { CRAYONS, type Point, type Stroke } from "@/lib/crayon";
 import { todayKey } from "@/lib/date";
@@ -172,6 +174,7 @@ const WEAR = [0, 0.25, 0.5, 0.1, 0.7, 0.35];
 
 export default function AboutPage() {
   const { flags } = useMe();
+  const social = !!(flags?.kakao || flags?.google); // 카카오·구글 로그인이 켜졌나
   return (
     <main className="app about">
       <header className="topbar">
@@ -179,7 +182,7 @@ export default function AboutPage() {
           <BrandMark className="brand-mark" />
           <span>
             <span className="brand-name">이 앱은요?</span>
-            <span className="brand-sub">참 잘했어요 어른이 그림일기</span>
+            <span className="brand-sub">{APP_NAME}</span>
           </span>
         </Link>
       </header>
@@ -188,7 +191,7 @@ export default function AboutPage() {
 
       <section className="al-note" aria-label="이 앱은요">
         <span className="al-tab">알림장</span>
-        <span className="al-date">어른이 그림일기</span>
+        <span className="al-date">{APP_NAME}</span>
         <p className="al-line al-head">이 앱은요?</p>
         <p className="al-line">어릴 때 쓰던 그림일기장을</p>
         <p className="al-line">어른이 되어 다시 쓰는 앱이에요.</p>
@@ -320,7 +323,10 @@ export default function AboutPage() {
             </div>
           ))}
         </div>
-        <p>7·30·100일 개근상, 숙제 10·30·100번 상, 지난주 참 잘한 일기, 생일 축하장. 상장은 그림으로 저장할 수 있어요.</p>
+        <p>
+          7·30·100일 개근상, 숙제 10·30·100번 상, 지난주 참 잘한 일기, 생일 축하장. 상장은 그림으로 저장할 수 있어요. {TEACHER_TALK.days}일 개근상을 받으면 그동안 쓴
+          일기를 읽은 담임 선생님과 둘이서 이야기하는 &lsquo;선생님과 상담하기&rsquo;가 열려요.
+        </p>
       </section>
 
       <section className="about-card">
@@ -335,7 +341,7 @@ export default function AboutPage() {
         </div>
         <p>
           달력에 도장이 하나씩 쌓여요. 깜빡한 날은 밀린 일기로 지난 90일까지 쓰고, 아무에게도 안 보이는 비밀 일기도 있어요. 크레파스는 칠할수록
-          닳아서 몽당 크레파스가 돼요. 그림은 오늘 있었던 일을 쓰면 AI 가 1차로 그려 주고(하루 한 장), 부족한 건 크레파스로 더 그려서 완성해요. 일기장 {THEMES.length}가지, 표지는 내 그림으로 바꿀 수 있어요.
+          닳아서 몽당 크레파스가 돼요. 그림은 오늘 있었던 일을 쓰면 AI 가 1차로 그려 주고(하루 {AI_PICTURE.perDay}번), 부족한 건 크레파스로 더 그려서 완성해요. 일기장 {THEMES.length}가지, 표지는 내 그림으로 바꿀 수 있어요.
         </p>
       </section>
 
@@ -368,20 +374,23 @@ export default function AboutPage() {
             <span className="al-no">1.</span>처음엔 예제 일기장으로 둘러봐요
           </p>
           <p className="al-line">
-            <span className="al-no">2.</span>써 보려면 이름만 적고 시작
+            <span className="al-no">2.</span>써 보려면 {social ? "로그인하고" : "이름만 적고"} 시작
           </p>
           <p className="al-line">
-            <span className="al-no">3.</span>구글 로그인은 정식 출시 때
+            <span className="al-no">3.</span>
+            {social ? `하루에 일기 ${DIARY_PER_DAY}편까지 써요` : "회원가입은 곧 카카오로 연결돼요"}
           </p>
           <p className="al-small">
-            예제 일기장(3학년 8반 길동)은 여러 사람이 같이 둘러보는 일기장이라 읽기만 돼요. &lsquo;내 이름으로 시작하기&rsquo;에서 이름만 적으면 내
-            일기장이 생겨요. 같은 이름을 적으면 같은 일기장이 열리니 나만 아는 이름으로 적어 주세요. 베타 때 쓴 일기는 정식 출시 때 정리될 수 있어요.
+            예제 일기장(3학년 8반 길동)은 여러 사람이 같이 둘러보는 일기장이라 읽기만 돼요. &lsquo;내 이름으로 시작하기&rsquo;에서{" "}
+            {social ? "로그인하면 내 일기장이 생겨요." : "이름만 적으면 내 일기장이 생겨요. 같은 이름을 적으면 같은 일기장이 열리니 나만 아는 이름으로 적어 주세요."} 베타 때
+            쓴 일기는 정식 출시 때 정리될 수 있어요.
           </p>
         </section>
       )}
 
       <Start />
-      <p className="note about-foot">참 잘했어요 · 어른이 그림일기{flags?.beta ? " (베타)" : ""}</p>
+      <p className="note about-foot">{APP_NAME}
+        {flags?.beta ? " (베타)" : ""}</p>
     </main>
   );
 }

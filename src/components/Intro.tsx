@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from "react";
 import { bgSrc } from "@/lib/backgrounds";
+import { APP_NAME, APP_NAME_EN, NAME_BOOK, NAME_WHO } from "@/lib/brand";
 import { CRAYONS } from "@/lib/crayon";
 import { useCoverPic } from "@/lib/coverPic";
 import { todayKey } from "@/lib/date";
@@ -14,7 +15,7 @@ import { ageOf, birthProblem, gradeClass, gradeText, isBirthday, TOO_YOUNG } fro
 import { useTopic } from "@/lib/useTopic";
 import CoverPicSheet from "./CoverPicSheet";
 import Sheet from "./Sheet";
-import { BrandMark, CakeIcon, CrayonStick, PencilIcon, StampSvg, ColorWord } from "./Icons";
+import { BrandMark, BrandTitle, CakeIcon, CrayonStick, PencilIcon, StampSvg } from "./Icons";
 import { READ_ALOUD } from "@/lib/business";
 import { kidChoice, setReadVoice } from "@/lib/readAloud";
 import { READ_VOICES, type ReadVoice } from "@/lib/readScript";
@@ -180,12 +181,7 @@ export default function Intro({
       <header className="topbar">
         <span className="brand">
           <BrandMark className="brand-mark" />
-          <span>
-            <span className="brand-name">
-              <ColorWord text="참 잘했어요" />
-            </span>
-            <span className="brand-sub">어른이 그림일기</span>
-          </span>
+          <BrandTitle />
         </span>
         {step <= HOW && (
           <button type="button" className="toplink" onClick={() => (first ? setStep(HOW + 1) : onOpen())}>
@@ -241,7 +237,7 @@ function Star({ className, twinkle }: { className: string; twinkle?: boolean }) 
 }
 
 /** 만 14살 미만 (11-10 사용자 결정: 확인되면 가입 정보를 바로 지운다). 잘못 적은 어른이 지워지지 않게 생년월일이 맞는지 한 번 묻는다.
- *  맞다고 하면 서버의 가입 정보(구글 이름·이메일, 올린 일기)를 지우고, 이 기기 일기는 손님 일기장으로 돌려놓는다 (HomeGate) */
+ *  맞다고 하면 서버의 가입 정보(로그인할 때 받은 이름·이메일, 올린 일기)를 지우고, 이 기기 일기는 손님 일기장으로 돌려놓는다 (HomeGate) */
 function Under14Sheet({ open, birth, onClose, onConfirm }: { open: boolean; birth: string; onClose: () => void; onConfirm: (birth: string) => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -261,7 +257,7 @@ function Under14Sheet({ open, birth, onClose, onConfirm }: { open: boolean; birt
     <Sheet open={open} onClose={onClose} label="만 14살이 되면 다시 만나요">
       <h2>만 14살이 되면 다시 만나요</h2>
       <p>
-        어른이 그림일기는 만 14살부터 가입할 수 있어요. 생일이 {y}년 {m}월 {d}일이 맞으면, 방금 만든 이름표(구글에서 받은 이름·이메일)를 바로
+        {APP_NAME}는 만 14살부터 가입할 수 있어요. 생일이 {y}년 {m}월 {d}일이 맞으면, 방금 만든 이름표(로그인할 때 받은 이름·이메일)를 바로
         지울게요.
       </p>
       <p style={{ marginTop: 8 }}>이 기기에 쓴 일기는 지우지 않고 이 기기에만 남겨 둬요.</p>
@@ -359,14 +355,20 @@ export function Cover90({ name, age, pic, onChangePic }: { name: string; age: nu
       <div className="c90-face">
         <span className="c90-air" aria-hidden="true" />
         <div className="c90-head">
-          <h1 className="c90-title" aria-label="그림일기">
-            {["그", "림", "일", "기"].map((ch, i) => (
-              <span key={ch} className={`c90-ball b${i}`} aria-hidden="true">
-                {ch}
-              </span>
-            ))}
+          <h1 className="c90-title" aria-label={APP_NAME}>
+            {/* 인쇄된 '그림일기' 위에 크레파스로 '어른의'를 써 넣은 것처럼 (12-30 앱 이름) */}
+            <span className="c90-who" aria-hidden="true">
+              {NAME_WHO}
+            </span>
+            <span className="c90-balls" aria-hidden="true">
+              {[...NAME_BOOK].map((ch, i) => (
+                <span key={i} className={`c90-ball b${i}`}>
+                  {ch}
+                </span>
+              ))}
+            </span>
           </h1>
-          <p className="c90-en">MY PICTURE DIARY</p>
+          <p className="c90-en">{APP_NAME_EN}</p>
         </div>
         <span className="c90-air" aria-hidden="true" />
         <div className="c90-pic">

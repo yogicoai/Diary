@@ -14,13 +14,14 @@ export type Me = {
   birth: string | null; // 생년월일 YYYY-MM-DD (생일엔 선생님이 축하)
   kid: "girl" | "boy" | null; // 가입할 때 고른 나 (읽어 주는 목소리)
   teacher: string | null; // 내 담임 선생님 (lib/teachers.ts, 없으면 이 기기에서 고른 선생님 → 담임 선생님)
+  login: "google" | "kakao" | "id" | "dev"; // 어디로 들어왔나
   email: string;
   nameTag: string;
   admin: boolean;
   demo: boolean; // 베타 둘러보기 = 예제 일기장을 읽기만 (lib/server/beta.ts). 쓰면 이 기기에만 남는다
 };
 export type MeStats = { diaries: number; stamps: number; board: number; streak: number };
-export type Flags = { google: boolean; devLogin: boolean; beta: boolean; server: boolean };
+export type Flags = { kakao: boolean; google: boolean; devLogin: boolean; beta: boolean; server: boolean };
 
 type Ctx = {
   me: Me | null;
@@ -62,6 +63,24 @@ function markAutoDemo() {
   }
 }
 
+// 이 기기에서 지난번에 들어온 곳 (카카오·구글). 다른 단추를 눌러 빈 일기장을 새로 만들지 않게 로그인 화면이 표시해 준다
+const LAST_LOGIN = "chamjal.lastLogin";
+export function lastLogin(): string | null {
+  try {
+    return localStorage.getItem(LAST_LOGIN);
+  } catch {
+    return null;
+  }
+}
+function keepLastLogin(me: Me) {
+  if (me.demo || (me.login !== "kakao" && me.login !== "google")) return;
+  try {
+    localStorage.setItem(LAST_LOGIN, me.login);
+  } catch {
+    /* 못 적으면 표시만 없다 */
+  }
+}
+
 type MeRes = { user: Me | null; stats?: MeStats; flags: Flags };
 
 export function MeProvider({ children }: { children: React.ReactNode }) {
@@ -84,6 +103,7 @@ export function MeProvider({ children }: { children: React.ReactNode }) {
       }
       // 이 기기 일기장 주인 = 로그인한 사람 (없으면 손님 칸). 인터넷이 안 되면(catch) 그대로 둔다 — 오프라인에도 내 일기
       setDiaryOwner(data.user ? data.user.id : null);
+      if (data.user) keepLastLogin(data.user);
       meRef.current = data.user;
       setMe(data.user);
       setStats(data.stats ?? null);

@@ -4,6 +4,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
+import { APP_NAME } from "@/lib/brand";
 
 const MODEL = "claude-haiku-5-5";
 
@@ -12,7 +13,7 @@ const Verdict = z.object({
   reason: z.string().describe("안 되면 학생에게 보여 줄 짧은 이유, 되면 빈 문자열"),
 });
 
-const SYSTEM = `당신은 "참 잘했어요 어른이 그림일기"의 공개 게시판(교실 뒤 게시판)을 살피는 선생님입니다. 학생(사실은 어른)이 자기 그림일기를 모두가 보는 게시판에 붙이려고 합니다. 붙여도 되는지 판단하세요.
+const SYSTEM = `당신은 "${APP_NAME}"의 공개 게시판(교실 뒤 게시판)을 살피는 선생님입니다. 학생(사실은 어른)이 자기 그림일기를 모두가 보는 게시판에 붙이려고 합니다. 붙여도 되는지 판단하세요.
 
 붙이면 안 되는 것
 - 누구인지 알아볼 수 있는 개인정보: 전화번호, 주소, 이메일, 계좌번호, 실명과 소속(회사·학교)을 함께 적은 것

@@ -2,7 +2,8 @@
 
 import type { NextRequest } from "next/server";
 import type { ObjectId } from "mongodb";
-import { adminJson, bodyVisible, loginKind, reactionTotal, requireStaff, USER_SAFE } from "@/lib/server/admin";
+import { adminJson, bodyVisible, reactionTotal, requireStaff, USER_SAFE } from "@/lib/server/admin";
+import { loginKind } from "@/lib/server/session";
 import { cols } from "@/lib/server/db";
 import { oid } from "@/lib/server/find";
 import { handle, HttpError } from "@/lib/server/http";

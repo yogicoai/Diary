@@ -67,15 +67,73 @@
   margin-top: 14px;
 }
 
-.btn.google {
+/* 카카오·구글 로그인 단추. 카카오는 공식 단추 규칙의 색·모서리만 쓴다 (글자는 기기 기본 글꼴) */
+.btn.social {
+  position: relative;
+  border-radius: 12px;
   background: #fff;
-  font-family: var(--font-ui), sans-serif;
-  font-weight: 400;
+  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-weight: 500;
   font-size: 17px;
   gap: 10px;
 }
+.btn.social + .btn.social {
+  margin-top: 10px;
+}
+.btn.social.kakao {
+  border-color: #fee500;
+  background: #fee500;
+  color: rgba(0, 0, 0, 0.85);
+}
+.btn.social.kakao svg {
+  fill: #000;
+}
+/* 하루 두 편 안내 · 오늘 받은 AI 그림 고르기 */
+.day-count {
+  text-align: center;
+}
+.day-done {
+  margin-top: 40px;
+}
+.ai-picks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.ai-pick {
+  width: 76px;
+  padding: 0;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  overflow: hidden;
+}
+.ai-pick img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.ai-pick[aria-pressed="true"] {
+  border-color: var(--red);
+}
 
-.btn.google.off {
+/* 지난번에 들어온 곳 (다른 단추로 빈 일기장을 새로 만들지 않게) */
+.login-last {
+  position: absolute;
+  top: -11px;
+  right: 14px;
+  padding: 2px 9px;
+  border: 1.5px solid var(--ink);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.btn.social.off {
   opacity: 0.45;
   cursor: default;
 }
@@ -85,7 +143,7 @@
   text-align: center;
 }
 
-.btn.google svg {
+.btn.social svg {
   width: 22px;
   height: 22px;
 }
@@ -924,6 +982,22 @@
   border-radius: 10px;
 }
 
+/* 좁은 폰(360px): 앱 이름과 이름표가 두 줄로 꺾이지 않게 */
+.app > .topbar .brand-name,
+.app > .topbar .toplink {
+  white-space: nowrap;
+}
+@media (max-width: 379px) {
+  .app > .topbar .brand {
+    gap: 7px;
+  }
+  .app > .topbar .brand-name {
+    font-size: 21px;
+  }
+  .app > .topbar .toplink {
+    font-size: 12.5px;
+  }
+}
 .app > .topbar .toplink {
   position: relative;
   z-index: 1;
@@ -935,7 +1009,7 @@
   color: #fff;
 }
 
-/* 90년대 공책 제목처럼 글자마다 다른 색 ("참 잘했어요") */
+/* 90년대 공책 제목처럼 글자마다 다른 색 (머리의 앱 이름) */
 .color-word .cw0 {
   color: #e8463c;
 }
@@ -1686,9 +1760,25 @@ html[data-intro] .tabbar {
   text-align: center;
 }
 .c90-title {
+  position: relative;
+  margin: 0;
+}
+/* 인쇄된 '그림일기' 위에 크레파스로 써 넣은 '어른의' (12-30 앱 이름) */
+.c90-who {
+  display: block;
+  margin: 0 0 -2px 10px;
+  color: var(--c90-red);
+  font-family: var(--font-kid), cursive;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: left;
+  transform: rotate(-5deg);
+  transform-origin: left bottom;
+}
+.c90-balls {
   display: flex;
   justify-content: center;
-  margin: 0;
 }
 .c90-ball {
   display: inline-flex;
@@ -2937,9 +3027,6 @@ html[data-intro] .tabbar {
   margin: 6px auto 0;
   font-size: 14px;
 }
-.login-box .beta-login + .btn.google {
-  margin-top: 14px;
-}
 
 /* ---------- 이 앱은요? (/about, components/AboutPage.tsx) — 앱 조각(표지·알림장·쓰는 법·이름표·숙제 띠·출석부·상장함)은 원래 모양 그대로, 묶는 것만 여기 ---------- */
 .about .al-note {
@@ -3230,6 +3317,30 @@ html[data-intro] .tabbar {
   line-height: 1.2;
   word-break: keep-all;
 }
+/* 좁은 폰(360px): 안내 판이 그림칸보다 커서 '흰 종이에 그냥 그릴래요'가 잘리지 않게 */
+@media (max-width: 379px) {
+  .ai-panel {
+    padding: 4px 8px;
+  }
+  .ai-panel-h {
+    margin-bottom: 2px;
+    font-size: 19px;
+  }
+  .ai-panel-p,
+  .ai-panel-step {
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .ai-panel-btn {
+    margin-top: 5px;
+    padding: 4px 14px 5px;
+    font-size: 16px;
+  }
+  .ai-panel-note {
+    margin-top: 3px;
+    font-size: 16px;
+  }
+}
 /* 그리는 중: 크레파스 선이 종이 위를 쓱쓱 */
 .ai-scribble {
   width: 150px;
@@ -3298,6 +3409,11 @@ html[data-intro] .tabbar {
   font-size: 12px;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+@media (max-width: 379px) {
+  .ai-panel-skip {
+    margin-top: 1px;
+  }
 }
 .ai-back {
   display: flex;
@@ -3600,4 +3716,152 @@ html[data-intro] .tabbar {
   font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
+}
+
+/* ---------- 선생님과 상담하기 (12-30, components/TalkPage) ----------
+   말풍선 대신 줄 공책: 선생님 말은 빨간 펜, 내 말은 오른쪽 메모지에 아이 글씨 */
+.talk-door {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1.5px dashed var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+}
+.talk-door.open {
+  border: 2px solid var(--ink);
+}
+.talk-door:not(.open) .t-face {
+  opacity: 0.55;
+}
+.talk-door span {
+  flex: 1;
+  min-width: 0;
+}
+.talk-door b {
+  display: block;
+  font-family: var(--font-kid), cursive;
+  font-size: 19px;
+  line-height: 1.2;
+}
+.talk-door small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.talk-door i {
+  flex: none;
+  padding: 3px 9px;
+  border: 1.5px solid var(--line);
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 12px;
+  font-style: normal;
+}
+.talk-door.open i {
+  border-color: var(--red);
+  color: var(--red);
+}
+.talk-card {
+  margin-top: 16px;
+  padding: 16px 16px 18px;
+  border: 2px solid var(--ink);
+  border-radius: 4px 4px 12px 4px;
+  background: var(--paper);
+  box-shadow: 4px 5px 0 var(--line-soft);
+}
+.talk-card h2 {
+  margin: 10px 0 0;
+  font-family: var(--font-kid), cursive;
+  font-size: 23px;
+}
+.talk-card > p:not(.note, .care-note, .form-error, .talk-end) {
+  margin: 10px 0 0;
+  font-size: 14.5px;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+.talk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 180px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.talk-t {
+  max-width: 92%;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--red);
+  font-family: var(--font-pen), cursive;
+  font-size: 24px;
+  line-height: 1.25;
+}
+.talk-me {
+  align-self: flex-end;
+  max-width: 82%;
+  padding: 7px 12px 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px 12px 3px 13px / 12px 4px 13px 3px;
+  background: var(--paper-edge);
+  font-family: var(--font-kid), cursive;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+/* 새 말이 붙으면 입력칸까지 보이게 (아래 탭 높이만큼 더) */
+.talk-bottom {
+  scroll-margin-bottom: 96px;
+}
+.talk-end {
+  margin: 16px 0 0;
+  font-family: var(--font-kid), cursive;
+  font-size: 18px;
+  text-align: center;
+}
+.talk-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+.talk-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 2px 7px;
+  border: 0;
+  border-bottom: 2px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-kid), cursive;
+  font-size: 19px;
+}
+.talk-form input::placeholder {
+  color: var(--muted);
+  opacity: 0.7;
+}
+.talk-form button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--ink);
+  border-radius: 12px 14px 11px 15px / 14px 11px 15px 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--font-kid), cursive;
+  font-size: 18px;
+  font-weight: 700;
+}
+.talk-form button:disabled {
+  opacity: 0.5;
 }

@@ -1,60 +1,45 @@
 // 구글 로그인 돌아오기: code → id_token 확인 → 회원 만들기/찾기 → 세션 쿠키
 
 import { createRemoteJWKSet, jwtVerify } from "jose";
-import { NextResponse, type NextRequest } from "next/server";
-import { authOrigin, safeNext } from "@/lib/server/oauth";
-import { setSession, upsertUser } from "@/lib/server/session";
+import type { NextRequest } from "next/server";
+import { googleOn } from "@/lib/server/beta";
+import { authOrigin, failOAuth, finishOAuth, readOAuth } from "@/lib/server/oauth";
 
 const GOOGLE_JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 
-function fail(req: NextRequest, code: string) {
-  return NextResponse.redirect(new URL(`/login?error=${code}`, authOrigin(req)));
-}
-
 export async function GET(req: NextRequest) {
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  if (!clientId || !clientSecret) return fail(req, "no_google");
-
-  const code = req.nextUrl.searchParams.get("code");
-  const state = req.nextUrl.searchParams.get("state");
-  let saved: { state?: string; next?: string } = {};
-  try {
-    saved = JSON.parse(req.cookies.get("cj_oauth")?.value ?? "{}");
-  } catch {
-    /* 쿠키가 깨졌으면 아래에서 실패 처리 */
-  }
-  if (!code || !state || state !== saved.state) return fail(req, "state");
+  const back = readOAuth(req);
+  if (!googleOn()) return failOAuth(req, "no_google", back.next);
+  if (back.error !== undefined) return failOAuth(req, back.error, back.next);
 
   try {
     const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
-        code,
-        client_id: clientId,
-        client_secret: clientSecret,
+        code: back.code,
+        client_id: process.env.GOOGLE_CLIENT_ID!,
+        client_secret: process.env.GOOGLE_CLIENT_SECRET!,
         redirect_uri: `${authOrigin(req)}/api/auth/google/callback`,
         grant_type: "authorization_code",
       }),
+      signal: AbortSignal.timeout(8_000),
     });
-    if (!tokenRes.ok) return fail(req, "token");
-    const { id_token } = (await tokenRes.json()) as { id_token?: string };
-    if (!id_token) return fail(req, "token");
+    const { id_token, error } = (await tokenRes.json()) as { id_token?: string; error?: string };
+    if (!tokenRes.ok || !id_token) {
+      console.error("[google] token", tokenRes.status, error); // invalid_client = 시크릿이 다름, redirect_uri_mismatch = 콘솔에 주소 등록 안 됨
+      return failOAuth(req, "token", back.next);
+    }
 
     const { payload } = await jwtVerify(id_token, GOOGLE_JWKS, {
       issuer: ["https://accounts.google.com", "accounts.google.com"],
-      audience: clientId,
+      audience: process.env.GOOGLE_CLIENT_ID!,
     });
-    if (!payload.sub || typeof payload.email !== "string" || payload.email_verified === false) return fail(req, "email");
+    if (!payload.sub || typeof payload.email !== "string" || payload.email_verified === false) return failOAuth(req, "email", back.next);
 
-    const user = await upsertUser(`google:${payload.sub}`, payload.email, String(payload.given_name || payload.name || ""));
-    const res = NextResponse.redirect(new URL(safeNext(saved.next), authOrigin(req)));
-    await setSession(res, user._id.toHexString());
-    res.cookies.set("cj_oauth", "", { path: "/", maxAge: 0 });
-    return res;
+    return await finishOAuth(req, { sub: `google:${payload.sub}`, email: payload.email, name: String(payload.given_name || payload.name || "") }, back.next);
   } catch (e) {
     console.error("[google]", e instanceof Error ? e.message : e);
-    return fail(req, "server");
+    return failOAuth(req, "server", back.next);
   }
 }

@@ -10,7 +10,7 @@ import type { ObjectId } from "mongodb";
 import { nameTag } from "@/lib/social";
 import { cols, type DiaryDoc, type UserDoc, type AdminLogDoc } from "./db";
 import { HttpError } from "./http";
-import { currentUser, staffRole, type StaffRole } from "./session";
+import { currentUser, loginKind, staffRole, type StaffRole } from "./session";
 import { ROLE_LABEL, staffOfLoginId } from "@/lib/staff";
 
 export { ROLE_LABEL };
@@ -50,14 +50,6 @@ export function kstDays(n: number): string[] {
 export const kstDateExpr = (field: string) => ({ $dateToString: { format: "%Y-%m-%d", date: field, timezone: "Asia/Seoul" } });
 
 /* ── 사람 ── */
-export type LoginKind = "google" | "id" | "dev";
-
-export function loginKind(u: Pick<UserDoc, "googleSub">): LoginKind {
-  if (u.googleSub.startsWith("id:")) return "id";
-  if (u.googleSub.startsWith("dev:")) return "dev";
-  return "google";
-}
-
 export function personBrief(u: UserDoc) {
   return {
     id: u._id.toHexString(),

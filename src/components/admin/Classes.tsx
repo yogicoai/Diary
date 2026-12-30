@@ -106,12 +106,12 @@ export function ClassesList() {
 
 type Detail = {
   class: { id: string; name: string; code: string; createdAt: number; homework: { date: string; text: string } | null; ownerId: string };
-  members: { id: string; nameTag: string; login: "google" | "id" | "dev"; owner: boolean; banned: boolean; diaries: number; lastDiaryAt: number | null; lastSeenAt: number }[];
+  members: { id: string; nameTag: string; login: "google" | "kakao" | "id" | "dev"; owner: boolean; banned: boolean; diaries: number; lastDiaryAt: number | null; lastSeenAt: number }[];
   diaries: { id: string; userId: string; nameTag: string; date: string; createdAt: number; title: string; body: string; secret: boolean; reactions: number; notes: number }[];
   notes: { id: string; diaryId: string; by: string; text: string; at: number }[];
 };
 
-const LOGIN = { google: "구글", id: "아이디", dev: "개발용" } as const;
+const LOGIN = { google: "구글", kakao: "카카오", id: "아이디", dev: "개발용" } as const;
 
 export function ClassDetail({ id }: { id: string }) {
   const { data, error, at, reload } = useAdminGet<Detail>(`/api/admin/classes/${id}`);

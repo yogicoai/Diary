@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { APP_NAME } from "@/lib/brand";
 import { koreanDate } from "@/lib/date";
 import { readShared } from "@/lib/share";
 import type { Diary } from "@/lib/store";
 import { track } from "@/lib/store";
 import CrayonPad from "./CrayonPad";
-import { BrandMark, StampSvg, ColorWord } from "./Icons";
+import { BrandMark, BrandTitle, StampSvg } from "./Icons";
 import Manuscript from "./Manuscript";
 import PraiseStickers from "./PraiseStickers";
 import { TeacherByline } from "./Teachers";
@@ -27,14 +28,9 @@ export default function SharedDiary() {
   return (
     <main className="app">
       <header className="topbar">
-        <Link href="/?cover=1" className="brand" aria-label="참 잘했어요 처음으로">
+        <Link href="/?cover=1" className="brand" aria-label={`${APP_NAME} 처음으로`}>
           <BrandMark className="brand-mark" />
-          <span>
-            <span className="brand-name">
-              <ColorWord text="참 잘했어요" />
-            </span>
-            <span className="brand-sub">어른이 그림일기</span>
-          </span>
+          <BrandTitle />
         </Link>
       </header>
 

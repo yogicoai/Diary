@@ -4,7 +4,9 @@
 import type { NextRequest } from "next/server";
 import { adminJson, kstDateExpr, kstDayStart, kstDays, requireStaff, seesSystem } from "@/lib/server/admin";
 import { cols } from "@/lib/server/db";
+import { googleOn, kakaoOn } from "@/lib/server/beta";
 import { handle } from "@/lib/server/http";
+import { pictureModelState } from "@/lib/server/picture";
 import { STAFF_LOGIN_IDS } from "@/lib/staff";
 
 const MEMBER = { loginId: { $nin: STAFF_LOGIN_IDS } }; // 학생 수에서 선생님(fe·yogico) 빼기
@@ -79,14 +81,17 @@ export async function GET(req: NextRequest) {
     const days = kstDays(14);
     const byDay = (rows: { _id: string; n: number }[]) => days.map((d) => ({ date: d, n: rows.find((r) => r._id === d)?.n ?? 0 }));
 
-    const system = seesSystem(role)
+    const pic = seesSystem(role) ? await pictureModelState() : null;
+    const system = pic
       ? {
           checks: [
             { key: "db", label: "학생 명부 저장소 (MongoDB)", on: true, note: process.env.MONGODB_DB || "chamjal" },
             { key: "ftp", label: "그림 저장 (Cafe24 FTP)", on: !!process.env.FTP_USER && !!process.env.FTP_PASS, note: "게시판 카드 그림" },
             { key: "claude", label: "선생님 답장·게시판 검사 (Claude)", on: !!process.env.ANTHROPIC_API_KEY, note: "꺼지면 기본 한 줄" },
+            { key: "openai", label: "AI 그림 (OpenAI)", on: pic.on, note: pic.note },
             { key: "typecast", label: "아이 목소리 (Typecast)", on: !!process.env.TYPECAST_API_KEY, note: "전용 키 필요" },
-            { key: "google", label: "구글 로그인", on: !!process.env.GOOGLE_CLIENT_ID && !!process.env.GOOGLE_CLIENT_SECRET, note: "OAuth 클라이언트" },
+            { key: "kakao", label: "카카오 로그인", on: kakaoOn(), note: "REST API 키" },
+            { key: "google", label: "구글 로그인", on: googleOn(), note: "OAuth 클라이언트" },
           ],
           log: (await adminlog.find({}).sort({ at: -1 }).limit(12).toArray()).map((l) => ({
             at: l.at.getTime(),

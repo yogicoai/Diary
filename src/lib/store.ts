@@ -2,6 +2,7 @@
 
 import { del, get, set } from "idb-keyval";
 import type { Stroke } from "./crayon";
+import { todayKey } from "./date";
 import type { WeatherId } from "./weather";
 
 export type Diary = {
@@ -104,6 +105,12 @@ export async function listDiaries(): Promise<Diary[]> {
   } catch {
     return [];
   }
+}
+
+/** 오늘 쓴 일기 편수 (일기 날짜가 아니라 쓴 날로 센다 → 밀린 숙제도 들어간다) */
+export async function writtenToday(): Promise<number> {
+  const t = todayKey();
+  return (await listDiaries()).filter((d) => todayKey(new Date(d.createdAt)) === t).length;
 }
 
 export async function saveDiary(d: Diary): Promise<void> {

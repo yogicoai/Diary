@@ -6,6 +6,7 @@ import { BetaBar, DemoSheetHost } from "@/components/BetaBar";
 import TabBar from "@/components/TabBar";
 import WebBackdrop from "@/components/WebBackdrop";
 import { MeProvider } from "@/lib/me";
+import { APP_NAME } from "@/lib/brand";
 
 // 아이 글씨(일기 본문) · 선생님 글씨(빨간 색연필) · 화면 글씨
 const kid = Gaegu({ weight: ["400", "700"], variable: "--font-kid", preload: false, display: "swap" });
@@ -22,15 +23,14 @@ function siteUrl(): URL | undefined {
   }
 }
 
-const TITLE = "참 잘했어요 · 어른이 그림일기";
 const DESCRIPTION = "크레파스로 그리고 세 줄 쓰면, 선생님이 도장을 찍어 줘요.";
 
 export const metadata: Metadata = {
   metadataBase: siteUrl(),
-  title: TITLE,
+  title: APP_NAME,
   description: DESCRIPTION,
-  applicationName: "참 잘했어요",
-  openGraph: { title: TITLE, description: DESCRIPTION, siteName: "참 잘했어요", locale: "ko_KR", type: "website" },
+  applicationName: APP_NAME,
+  openGraph: { title: APP_NAME, description: DESCRIPTION, siteName: APP_NAME, locale: "ko_KR", type: "website" },
   twitter: { card: "summary_large_image" },
 };
 

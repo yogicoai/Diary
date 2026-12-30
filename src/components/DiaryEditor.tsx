@@ -2,19 +2,20 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { defaultBg, isAiPic } from "@/lib/backgrounds";
+import { bgImage, defaultBg, isAiPic } from "@/lib/backgrounds";
 import type { Stroke } from "@/lib/crayon";
 import { koreanDate, todayKey } from "@/lib/date";
 import { useMe } from "@/lib/me";
 import { stampThump, underlineSwish } from "@/lib/feel";
-import { BG_PICKER } from "@/lib/business";
+import { APP_NAME } from "@/lib/brand";
+import { AI_PICTURE, BG_PICKER, DIARY_PER_DAY } from "@/lib/business";
 import { hasPreferredBg, preferredBg } from "@/lib/prefs";
 import { useHomework } from "@/lib/homework";
 import { useTopic } from "@/lib/useTopic";
 import { pushDiary } from "@/lib/sync";
 import { api, ApiError } from "@/lib/api";
 import { drawPicture, enoughForPicture, picConsented, pictureStatus, setPicConsented } from "@/lib/pictureAi";
-import { saveDiary, track, type Diary } from "@/lib/store";
+import { onDiariesChange, saveDiary, track, writtenToday, type Diary } from "@/lib/store";
 import { rowSpans } from "@/lib/manuscript";
 import { isBirthday } from "@/lib/social";
 import { teacherReply } from "@/lib/teacher";
@@ -31,7 +32,7 @@ import DeleteSheet from "./DeleteSheet";
 import MineSheet from "./MineSheet";
 import DiaryActions from "./DiaryActions";
 import CrayonPad from "./CrayonPad";
-import { BrandMark, CakeIcon, StampSvg, ColorWord } from "./Icons";
+import { BrandMark, BrandTitle, CakeIcon, StampSvg } from "./Icons";
 import Manuscript, { READ_MS } from "./Manuscript";
 import LateSheet, { daysBetween } from "./LateSheet";
 import PraiseStickers from "./PraiseStickers";
@@ -44,8 +45,14 @@ function newId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
+/** 개발 서버(next dev)에선 하루 편수를 막지 않는다 (lib/business.ts DIARY_PER_DAY) */
+const DEV = process.env.NODE_ENV !== "production";
+
 /** 새 일기를 흰 종이(배경)로 시작하나 — 배경 고르기를 켜 두었고(BG_PICKER) 나 → 기본 설정에서 처음 배경을 고른 사람만. 아니면 AI 그려 줘 */
 const startPlain = () => BG_PICKER && hasPreferredBg();
+
+const DAY_DONE = `오늘 일기 ${DIARY_PER_DAY}편을 다 썼어요`;
+const PICS_DONE = `오늘 그림 ${AI_PICTURE.perDay}번을 다 썼어요`;
 
 export default function DiaryEditor() {
   const { me, refresh } = useMe();
@@ -79,34 +86,41 @@ export default function DiaryEditor() {
   const [mineOpen, setMineOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   // AI 그림 (11-11 클라이언트 피드백 "글을 쓰면 AI 가 그림을" → 11-12 사용자 "AI 그려 주고 거기에 붙이는 거니까", "AI 하나로 + 비상구"):
-  // 그림칸에 안내 판 → 글을 쓰고 [그림 그려 줘] → AI 1차 그림이 깔리고 → 부족한 건 크레파스로 2차 완성 (이름표 있는 사람만 하루 한 장, 개발 서버는 제한 없음).
+  // 그림칸에 안내 판 → 글을 쓰고 [그림 그려 줘] → AI 1차 그림이 깔리고 → 부족한 건 크레파스로 2차 완성 (이름표 있는 사람만 하루 3번, 다시 그리기까지. 개발 서버는 제한 없음).
   // AI 를 안 쓰거나 못 쓰면 '흰 종이에 그냥 그릴래요'
   const [aiOn, setAiOn] = useState(true); // false = 비상구로 고른 흰 종이
-  const [aiPic, setAiPic] = useState<string | null>(null); // 오늘 그려 받은 그림 (다시 깔 수 있다)
-  const [aiLeft, setAiLeft] = useState<number | null>(null); // 오늘 남은 장수 (모르거나 제한 없으면 null)
-  const [aiFree, setAiFree] = useState(false); // 개발 서버: 장수 제한 없음 → 다시 그려 받을 수 있다
+  const [aiPics, setAiPics] = useState<string[]>([]); // 오늘 그려 받은 그림들 (받은 순서, 마음에 드는 걸로 바꿔 깔 수 있다)
+  const lastPic = aiPics.at(-1) ?? null;
+  const [aiLeft, setAiLeft] = useState<number | null>(null); // 오늘 남은 횟수 (모르거나 제한 없으면 null)
+  const [aiFree, setAiFree] = useState(false); // 개발 서버: 횟수 제한 없음
   const [aiReady, setAiReady] = useState(true);
   const [aiBusy, setAiBusy] = useState(false);
   const [picAsk, setPicAsk] = useState(false); // 처음 한 번 국외 이전 동의
   const [aiLogin, setAiLogin] = useState(false);
 
-  // 오늘 남은 장수·오늘 그려 받은 그림 (이름표 있는 사람만)
-  useEffect(() => {
+  // 오늘 남은 횟수·오늘 그려 받은 그림 (이름표 있는 사람만)
+  const loadPics = useCallback(async () => {
     if (!me || me.demo) return;
-    let alive = true;
-    pictureStatus()
-      .then((st) => {
-        if (!alive) return;
-        setAiReady(st.ready);
-        setAiLeft(st.left);
-        setAiFree(!!st.unlimited);
-        setAiPic(st.url);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
+    const st = await pictureStatus().catch(() => null);
+    if (!st) return;
+    setAiReady(st.ready);
+    setAiLeft(st.left);
+    setAiFree(!!st.unlimited);
+    setAiPics(st.urls);
   }, [me]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 서버에 물어본 뒤에 바뀐다
+    void loadPics();
+  }, [loadPics]);
+
+  // 오늘 쓴 편수 (하루 DIARY_PER_DAY 편까지). 로그인·동기화로 일기장이 바뀌면 다시 센다
+  const [wrote, setWrote] = useState(0);
+  const countToday = useCallback(() => void writtenToday().then(setWrote), []);
+  useEffect(() => {
+    countToday();
+    return onDiariesChange(countToday);
+  }, [countToday]);
+  const full = !DEV && wrote >= DIARY_PER_DAY;
 
   // 날짜는 브라우저에서만 정한다 (서버 시간과 어긋나지 않게)
   useEffect(() => {
@@ -133,6 +147,16 @@ export default function DiaryEditor() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  const started = !!title.trim() || !!body.trim() || strokes.length > 0;
+  // 켜 둔 채 날이 바뀌면 (휴대폰 앱은 뒤에 숨었다가 그대로 다시 열린다) 새 날로 다시 연다. 쓰는 중이면 그대로 둔다
+  const writing = reading || (started && !done);
+  useEffect(() => {
+    if (!today || writing) return;
+    const wake = () => document.visibilityState === "visible" && todayKey() !== today && location.reload();
+    document.addEventListener("visibilitychange", wake);
+    return () => document.removeEventListener("visibilitychange", wake);
+  }, [today, writing]);
+
   const canSubmit = body.trim().length > 0 || strokes.length > 0;
   const textOk = enoughForPicture(title, body);
 
@@ -153,23 +177,20 @@ export default function DiaryEditor() {
   // [AI 그려 줘]: 바로 그리지 않는다. 오늘 그려 받은 그림이 있으면 그걸 다시 깔고, 없으면 흰 종이 위에 안내 판
   const pickAi = () => {
     setAiOn(true);
-    setBg(aiPic);
+    setBg(lastPic);
   };
+  const leftNote = aiFree ? "개발 서버라 몇 번이든" : aiLeft === null ? `하루 ${AI_PICTURE.perDay}번` : `오늘 ${aiLeft}번 남았어요`;
   const drawAi = async (consented = picConsented()) => {
     if (!me) return setAiLogin(true);
     if (me.demo) return openDemoSheet();
-    if (aiLeft === 0) {
-      if (aiPic) setBg(aiPic);
-      setToast(aiPic ? "오늘 그림은 이미 그렸어요. 그 그림을 다시 깔았어요" : "오늘 그림은 다 그렸어요. 내일 또 그려 줄게요");
-      return;
-    }
+    if (aiLeft === 0) return setToast(`${PICS_DONE}. 내일 또 그려 줄게요`);
     if (!textOk) return setToast("오늘 있었던 일을 조금 더 적어 주세요");
     if (!consented) return setPicAsk(true);
     setAiBusy(true);
     document.querySelector(".page .draw-box")?.scrollIntoView({ behavior: "smooth", block: "center" });
     try {
       const r = await drawPicture({ title, body, weather });
-      setAiPic(r.url);
+      setAiPics((a) => [...a, r.url]);
       setAiLeft(r.left);
       setBg(r.url);
       setAiOn(true);
@@ -199,7 +220,7 @@ export default function DiaryEditor() {
           <button type="button" className="ai-panel-btn" onClick={() => (me?.demo ? openDemoSheet() : setAiLogin(true))}>
             {me?.demo ? "내 이름으로 시작하기" : "이름표 만들고 그려 받기"}
           </button>
-          <p className="ai-panel-note">{me?.demo ? "예제 일기장 둘러보기에선 그려 받을 수 없어요" : "이름표가 있으면 하루 한 장"}</p>
+          <p className="ai-panel-note">{me?.demo ? "예제 일기장 둘러보기에선 그려 받을 수 없어요" : `이름표가 있으면 하루 ${AI_PICTURE.perDay}번`}</p>
           {skipAi}
         </>
       ) : !aiReady ? (
@@ -211,9 +232,9 @@ export default function DiaryEditor() {
         </>
       ) : aiLeft === 0 ? (
         <>
-          <p className="ai-panel-p">오늘 그림은 다 그렸어요. 내일 또 그려 줄게요.</p>
-          {aiPic && (
-            <button type="button" className="ai-panel-btn" onClick={() => setBg(aiPic)}>
+          <p className="ai-panel-p">{PICS_DONE}. 내일 또 그려 줄게요.</p>
+          {lastPic && (
+            <button type="button" className="ai-panel-btn" onClick={() => setBg(lastPic)}>
               오늘 그림 다시 깔기
             </button>
           )}
@@ -233,7 +254,7 @@ export default function DiaryEditor() {
           <button type="button" className="ai-panel-btn" disabled={!textOk} onClick={() => void drawAi()}>
             {textOk ? "그림 그려 줘" : "글을 먼저 적어 주세요"}
           </button>
-          <p className="ai-panel-note">{aiFree ? "개발 서버라 몇 장이든 그려 줘요" : "하루 한 장"}</p>
+          <p className="ai-panel-note">{leftNote}</p>
           {skipAi}
         </>
       )}
@@ -243,6 +264,7 @@ export default function DiaryEditor() {
   // 처음 낼 때 한 번: 선생님(Claude)이 직접 읽어도 되는지 묻는다
   const submit = () => {
     if (!canSubmit || !date) return;
+    if (full) return setToast(`${DAY_DONE}. 내일 또 써요`);
     if (getConsent() === null) {
       setConsentOpen(true);
       return;
@@ -298,12 +320,16 @@ export default function DiaryEditor() {
     } catch {
       setToast("이 기기에 저장하지 못했어요. 카드로는 남길 수 있어요");
     }
+    countToday();
     // 이름표가 있으면 서버에도 보관 (개근상도 여기서 받는다). 베타 둘러보기(예제 일기장)는 이 기기에만
     if (me && !me.demo) {
       pushDiary(d)
         .then(async (res) => {
           setDone((cur) => (cur && cur.id === d.id ? { ...cur, serverId: res.diary.serverId } : cur));
-          if (res.awards.length) setToast(`${res.awards[0].label}을 받았어요! 나 › 상장함`);
+          // 한 달 개근상과 같이 '선생님과 상담하기'가 열린다 (나 화면)
+          const month = res.awards.some((a) => a.kind === "streak30");
+          if (month) setToast("한 달 개근상을 받았어요! 나 화면에서 선생님과 상담하기가 열렸어요");
+          else if (res.awards.length) setToast(`${res.awards[0].label}을 받았어요! 나 › 상장함`);
           if (classCtx) {
             const ids = [...new Set([...(res.diary.classIds ?? []), classCtx.id])];
             await api(`/api/diaries/${res.diary.serverId}`, { method: "PATCH", json: { classIds: ids } });
@@ -337,18 +363,15 @@ export default function DiaryEditor() {
   }, []);
 
   const locked = !!done;
+  const closed = full && !done && !started; // 오늘 쓸 만큼 다 썼다 → 일기장 대신 '내일 또 만나요' (쓰던 글이 있으면 그대로 보여 준다)
 
-  return (
-    <main className="app">
+  // 머리와 오늘의 숙제: 일기를 다 쓴 날에도 숙제는 할 수 있어서 둘 다 쓴다
+  const top = (
+    <>
       <header className="topbar">
-        <Link href="/?cover=1" className="brand" aria-label="참 잘했어요 처음으로">
+        <Link href="/?cover=1" className="brand" aria-label={`${APP_NAME} 처음으로`}>
           <BrandMark className="brand-mark" />
-          <span>
-            <span className="brand-name">
-              <ColorWord text="참 잘했어요" />
-            </span>
-            <span className="brand-sub">어른이 그림일기</span>
-          </span>
+          <BrandTitle />
         </Link>
         <Link href={me ? "/me" : "/login?next=/"} className="toplink nametag-link">
           {me ? me.nickname : "이름표 만들기"}
@@ -372,11 +395,33 @@ export default function DiaryEditor() {
             done={!!hw.data?.mine}
             count={hw.data?.count}
             onOpen={() => setHwOpen(true)}
-            onPickDay={locked ? undefined : () => setLateOpen(true)}
+            onPickDay={locked || closed ? undefined : () => setLateOpen(true)}
           />
         )
       )}
       <HomeworkSheet open={hwOpen} onClose={() => setHwOpen(false)} day={hw.data} onDone={hw.reload} />
+    </>
+  );
+
+  if (closed)
+    return (
+      <main className="app">
+        {top}
+        <section className="al-note day-done" aria-label={DAY_DONE}>
+          <span className="al-tab">알림장</span>
+          <p className="al-line al-head">{DAY_DONE}</p>
+          <p className="al-line">내일 또 만나요. 기다릴게요!</p>
+          <p className="al-small">하루에 {DIARY_PER_DAY}편까지 쓸 수 있어요. 밀린 일기도 쓴 날로 세요.</p>
+        </section>
+        <Link href="/diary" className="btn">
+          내 일기장 보기
+        </Link>
+      </main>
+    );
+
+  return (
+    <main className="app">
+      {top}
 
       <article className={`page${done && !reading ? " stamped" : ""}`} aria-label="오늘의 그림일기">
         <div className="page-head">
@@ -400,7 +445,7 @@ export default function DiaryEditor() {
           onBg={pickBg}
           readOnly={locked}
           onPickMine={() => setMineOpen(true)}
-          ai={{ on: aiOn, pic: aiPic, busy: aiBusy, onPick: pickAi, panel: aiPanel }}
+          ai={{ on: aiOn, pic: lastPic, busy: aiBusy, onPick: pickAi, panel: aiPanel }}
         />
 
         <div className="title-row">
@@ -421,16 +466,31 @@ export default function DiaryEditor() {
           {done && !reading && !!done.stickers?.length && <PraiseStickers ids={done.stickers} animate delay={1500} />}
         </div>
 
-        {/* 원고지 아래 [그림 그려 줘] — 개발 서버(장수 제한 없음)면 그림을 받은 뒤에도 '다시 그려 줘' */}
-        {aiOn && !locked && (!isAiPic(bg) || aiFree) && (
+        {/* 원고지 아래 [그림 그려 줘]. 그림을 받은 뒤에는 '다시 그려 줘' (다시 그리는 것도 하루 횟수에 들어간다, 12-30 사용자 "수정까지 해서 3회") */}
+        {aiOn && !locked && aiLeft !== 0 && (
           <div className="ai-under">
             <button type="button" className="ai-under-btn" disabled={aiBusy || (!!me && !me.demo && !textOk)} onClick={() => void drawAi()}>
               {aiBusy ? "그리는 중이에요…" : isAiPic(bg) ? "이 글로 다시 그려 줘" : "이 글로 그림 그려 줘"}
             </button>
             <span className="ai-under-note">
-              {textOk ? (isAiPic(bg) ? "새 1차 그림으로 바뀌어요" : "그림칸에 1차 그림이 깔려요") : "글을 조금 더 적으면 그려 줘요"} ·{" "}
-              {aiFree ? "개발 서버라 몇 장이든" : "하루 한 장"}
+              {textOk ? (isAiPic(bg) ? "새 1차 그림으로 바뀌어요" : "그림칸에 1차 그림이 깔려요") : "글을 조금 더 적으면 그려 줘요"} · {leftNote}
             </span>
+          </div>
+        )}
+        {aiOn && !locked && aiLeft === 0 && isAiPic(bg) && (
+          <div className="ai-under">
+            <span className="ai-under-note">{PICS_DONE}. 부족한 건 크레파스로 그려요</span>
+          </div>
+        )}
+        {/* 오늘 받은 그림이 여러 장이면 마음에 드는 걸로 (다시 그려 받아도 앞 그림이 남아 있다) */}
+        {aiOn && !locked && aiPics.length > 1 && (
+          <div className="ai-picks" role="group" aria-label="오늘 받은 그림 중에 고르기">
+            {aiPics.map((u, i) => (
+              <button key={u} type="button" className="ai-pick" aria-pressed={bg === u} disabled={aiBusy} onClick={() => setBg(u)}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={bgImage(u) ?? u} alt={`오늘 받은 ${i + 1}번째 그림`} />
+              </button>
+            ))}
           </div>
         )}
 
@@ -486,9 +546,12 @@ export default function DiaryEditor() {
               </button>
             )}
           </div>
-          <button type="button" className="btn" disabled={!canSubmit || aiBusy} onClick={submit}>
-            {teacherById(replyBy).name}께 내기
+          <button type="button" className="btn" disabled={!canSubmit || aiBusy || full} onClick={submit}>
+            {full ? DAY_DONE : `${teacherById(replyBy).name}께 내기`}
           </button>
+          <p className="note day-count">
+            하루에 {DIARY_PER_DAY}편까지 쓸 수 있어요 · 오늘 {wrote}편 썼어요{DEV && " (개발 서버라 더 써도 돼요)"}
+          </p>
         </>
       ) : reading ? null : (
         <>
@@ -501,10 +564,13 @@ export default function DiaryEditor() {
             <Link href="/diary" className="btn plain">
               내 일기장 보기
             </Link>
-            <button type="button" className="btn plain" onClick={restart}>
-              새로 쓰기
-            </button>
+            {!full && (
+              <button type="button" className="btn plain" onClick={restart}>
+                새로 쓰기
+              </button>
+            )}
           </div>
+          {full && <p className="note day-count">{DAY_DONE}. 내일 또 만나요!</p>}
           <p className="erase-row">
             <button type="button" className="linkish" onClick={() => setDel(done)}>
               이 일기 지우기
@@ -553,7 +619,7 @@ export default function DiaryEditor() {
           void drawAi(true);
         }}
       />
-      <LoginSheet open={aiLogin} onClose={() => setAiLogin(false)} next="/" why="AI 그림은 이름표가 있으면 하루 한 장 그려 줘요." />
+      <LoginSheet open={aiLogin} onClose={() => setAiLogin(false)} next="/" why={`AI 그림은 이름표가 있으면 하루 ${AI_PICTURE.perDay}번 그려 줘요.`} />
       <TeacherSheet
         open={teacherOpen}
         onClose={() => setTeacherOpen(false)}
@@ -580,6 +646,8 @@ export default function DiaryEditor() {
         onDeleted={() => {
           setDel(null);
           restart(); // 지웠으면 빈 일기장으로 (다시 쓰고 싶을 때)
+          countToday();
+          void loadPics(); // 그 일기로 받은 그림도 지워졌다
         }}
       />
       {toast && (

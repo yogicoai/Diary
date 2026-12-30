@@ -4,6 +4,7 @@
 
 import { useEffect } from "react";
 import OopsPage from "@/components/OopsPage";
+import { pageTitle } from "@/lib/brand";
 
 export default function Error({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
@@ -11,7 +12,7 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
   }, [error]);
   return (
     <>
-      <title>잠깐 멈췄어요 · 참 잘했어요</title>
+      <title>{pageTitle("잠깐 멈췄어요")}</title>
       <OopsPage kind="error" onRetry={retry} />
     </>
   );

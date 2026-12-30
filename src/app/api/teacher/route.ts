@@ -9,6 +9,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { cleanStamp, DIARY_STAMPS, STAMP_IDS } from "@/lib/stamps";
 import { cleanStickers, STICKER_IDS, STICKERS } from "@/lib/stickers";
+import { addCost, haikuUsd } from "@/lib/server/aiCost";
 import { PERSONAS } from "@/lib/server/teacherPersona";
 import { cleanTeacher, DEFAULT_TEACHER, TEACHER_IDS, type TeacherId } from "@/lib/teachers";
 import { weatherById } from "@/lib/weather";
@@ -143,6 +144,7 @@ export async function POST(req: Request) {
       messages: [{ role: "user", content: `<일기장>\n${diary}\n</일기장>` }],
     });
 
+    addCost(`reply:${teacher}`, haikuUsd(res.usage)); // 교무실 AI 비용 (선생님마다)
     if (res.stop_reason === "refusal" || !res.parsed_output) {
       return Response.json({ error: "no_line" }, { status: 502 });
     }

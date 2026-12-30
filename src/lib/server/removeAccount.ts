@@ -6,10 +6,11 @@
 import { after } from "next/server";
 import type { ObjectId } from "mongodb";
 import { cols, type UserDoc } from "./db";
+import { unlinkKakao } from "./kakao";
 import { removeImages } from "./storage";
 
 export async function removeAccount(user: UserDoc): Promise<{ diaries: number; images: number }> {
-  const { users, diaries, reactions, reports, notes, homework, awards, brags, goneDiaries, classes, pictures } = await cols();
+  const { users, diaries, reactions, reports, notes, homework, awards, brags, goneDiaries, classes, pictures, talks } = await cols();
   const uid = user._id;
 
   // 1) 내 일기와 거기 달린 것들
@@ -42,6 +43,7 @@ export async function removeAccount(user: UserDoc): Promise<{ diaries: number; i
     brags.deleteMany({ userId: uid }),
     goneDiaries.deleteMany({ userId: uid }),
     pictures.deleteMany({ userId: uid }),
+    talks.deleteMany({ userId: uid }),
   ]);
   await diaries.deleteMany({ userId: uid });
 
@@ -62,5 +64,6 @@ export async function removeAccount(user: UserDoc): Promise<{ diaries: number; i
 
   const files = urls.filter((u): u is string => !!u);
   if (files.length) after(() => removeImages(files));
+  after(() => unlinkKakao(user.googleSub)); // 카카오로 들어온 사람이면 카카오 쪽 연결도 끊는다
   return { diaries: mine.length, images: files.length };
 }

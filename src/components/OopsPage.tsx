@@ -4,6 +4,7 @@
 // (기본 영어 화면 대신, 11-10)
 
 import Link from "next/link";
+import { APP_NAME } from "@/lib/brand";
 import type { Point, Stroke } from "@/lib/crayon";
 import CrayonPad from "./CrayonPad";
 import { BrandMark, StampSvg } from "./Icons";
@@ -76,7 +77,7 @@ export default function OopsPage({ kind, onRetry }: { kind: keyof typeof TEXT; o
           <BrandMark className="brand-mark" />
           <span>
             <span className="brand-name">{t.brand}</span>
-            <span className="brand-sub">참 잘했어요 어른이 그림일기</span>
+            <span className="brand-sub">{APP_NAME}</span>
           </span>
         </Link>
       </header>

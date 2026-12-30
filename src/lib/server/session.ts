@@ -82,11 +82,18 @@ export function isAdmin(user: SessionUser | null): boolean {
   return staffRole(user) !== null;
 }
 
-/** 처음 들어온 사람: 이름표 기본값 (닉네임은 구글 이름 앞 두 글자 + 숫자로 가려서) */
+/** 어디로 들어온 사람인가 (googleSub 앞부분: google:… · kakao:… · id:… · dev:…) */
+export type LoginKind = "google" | "kakao" | "id" | "dev";
+export function loginKind(u: Pick<UserDoc, "googleSub">): LoginKind {
+  const kind = u.googleSub.split(":")[0];
+  return kind === "kakao" || kind === "id" || kind === "dev" ? kind : "google";
+}
+
+/** 처음 들어온 사람이면 이름표를 만든다. sub = "google:고유번호" · "kakao:회원번호" · "dev:이름" */
 export async function upsertUser(sub: string, email: string, name: string): Promise<UserDoc> {
   const { users } = await cols();
   const now = new Date();
-  // 이름표 이름 = 구글 이름(성 빼고, 11-10 사용자 "아이디 이름으로"). 게시판에 보이니 표지·나 화면에서 별명으로 바꿀 수 있다
+  // 이름표 이름 = 구글 이름(성 빼고, 11-10 사용자 "아이디 이름으로") · 카카오 닉네임. 게시판에 보이니 표지·나 화면에서 별명으로 바꿀 수 있다
   const clean = (name || "").replace(/[^\p{L}\p{N}]/gu, "").slice(0, 8);
   const nickname = clean.length >= 2 ? clean : "어른이";
   const res = await users.findOneAndUpdate(

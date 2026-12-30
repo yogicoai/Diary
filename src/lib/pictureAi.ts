@@ -22,8 +22,8 @@ export function setPicConsented() {
   }
 }
 
-/** 오늘 남은 장수(null = 제한 없음, 개발 서버) · 오늘 그려 받은 그림 (다시 깔 수 있게) */
-export type PictureStatus = { ready: boolean; left: number | null; url: string | null; unlimited?: boolean };
+/** 오늘 남은 횟수(null = 제한 없음, 개발 서버) · 오늘 그려 받은 그림들 (받은 순서, 마음에 드는 걸로 바꿔 깔 수 있게) */
+export type PictureStatus = { ready: boolean; left: number | null; urls: string[]; unlimited?: boolean };
 export const pictureStatus = () => api<PictureStatus>("/api/picture");
 
 /** 일기 글(제목·날씨·본문)로 그림 그려 받기 → 저장소 주소 (bg 에 그대로 넣는다) */

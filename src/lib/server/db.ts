@@ -14,8 +14,8 @@ export class NoDbError extends Error {
 
 export type UserDoc = {
   _id: ObjectId;
-  googleSub: string; // 개발용 로그인은 "dev:이름"
-  email: string;
+  googleSub: string; // 들어온 곳과 고유번호 "google:…" · "kakao:…" (구글만 있던 때 이름 그대로). 개발용 로그인은 "dev:이름"
+  email: string; // 구글만 (카카오는 이메일을 안 받아서 "")
   nickname: string;
   birth?: string | null; // 생년월일 YYYY-MM-DD (11-10 사용자: 가입 뒤 받기) → 만 나이 = 어른이 초등학교 학년·반, 생일 축하. 남에겐 학년·반만 보인다
   birthYear?: number | null; // 생년월일의 해 (동갑 친구 찾기·교무 일지). 생년월일 전에 나이만 적던 사람은 그해 - 나이
@@ -122,9 +122,13 @@ export type ClassDoc = {
 export type NoteDoc = { _id: ObjectId; diaryId: ObjectId; userId: ObjectId; text: string; at: Date };
 // 지운 일기의 기기 id (일기 지우기): 늦게 도착한 올리기(동기화)가 지운 일기를 되살리지 못하게 한다. 내용은 없다.
 export type GoneDiaryDoc = { _id: ObjectId; userId: ObjectId; clientId: string; at: Date };
-// AI 그림 (11-11): 한 사람 하루 한 장 표시 + 그린 그림 주소. 일기 글·장면 설명은 남기지 않는다 (혼자 쓴 일기는 운영자도 못 보게)
+// AI 그림 (11-11, 12-30 부터 하루 3번): 그날 몇 번 그려 받았나 + 그린 그림 주소. 일기 글·장면 설명은 남기지 않는다 (혼자 쓴 일기는 운영자도 못 보게)
 // slot = 그날 몇 번째 장 (0부터, business.ts AI_PICTURE.perDay 칸까지 — 같은 칸은 한 번만 잡힌다)
-export type PictureDoc = { _id: ObjectId; userId: ObjectId; day: string; slot: number; status: "drawing" | "done" | "failed"; url: string | null; at: Date }; // failed = 그림은 받았는데 보관 실패 (그날 칸은 쓴 것으로)
+export type PictureDoc = { _id: ObjectId; userId: ObjectId; day: string; slot: number; status: "drawing" | "done" | "failed"; url: string | null; at: Date }; // failed = 그림은 받았는데 보관 실패 (그날 칸은 쓴 것으로). 일기를 지워 그림 파일을 지우면 url 만 비운다 (횟수는 그대로)
+// 선생님과 상담하기 (12-30, api/talk): 그날 몇 번 말했나만. 나눈 말은 남기지 않는다
+export type TalkDoc = { _id: ObjectId; userId: ObjectId; day: string; n: number; at: Date };
+// AI 비용 장부 (12-30, lib/server/aiCost.ts): 날짜·항목마다 부른 횟수와 나간 돈(달러). 사람·일기 글은 없다
+export type CostDoc = { _id: ObjectId; day: string; item: string; calls: number; usd: number };
 // 칭찬 스티커 자랑 (11-10 사용자: "이걸로 친구방에 자랑하기"): 이 반에 그달 스티커판을 보여 주겠다는 표시만. 스티커는 볼 때 숙제에서 센다
 export type BragDoc = { _id: ObjectId; classId: ObjectId; userId: ObjectId; month: string; at: Date };
 export type AwardDoc = {
@@ -171,6 +175,8 @@ export async function cols() {
     goneDiaries: db.collection<GoneDiaryDoc>("goneDiaries"),
     brags: db.collection<BragDoc>("brags"),
     pictures: db.collection<PictureDoc>("pictures"),
+    talks: db.collection<TalkDoc>("talks"),
+    costs: db.collection<CostDoc>("costs"),
   };
 }
 
@@ -196,5 +202,7 @@ async function ensureIndexes(db: Db) {
     db.collection("brags").createIndex({ classId: 1, month: 1, userId: 1 }, { unique: true }),
     db.collection("pictures").createIndex({ userId: 1, day: 1, slot: 1 }, { unique: true }),
     db.collection("pictures").createIndex({ day: 1 }),
+    db.collection("talks").createIndex({ userId: 1, day: 1 }, { unique: true }),
+    db.collection("costs").createIndex({ day: 1, item: 1 }, { unique: true }),
   ]);
 }

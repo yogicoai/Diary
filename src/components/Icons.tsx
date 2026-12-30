@@ -1,5 +1,6 @@
 // 손으로 그린 듯한 작은 그림들. 이모지 대신 쓴다.
 
+import { APP_NAME, APP_NAME_EN } from "@/lib/brand";
 import { stampById, stampDraw } from "@/lib/stamps";
 
 /** 선생님 도장. stamp 를 안 주면 "참 잘했어요" (lib/stamps.ts 의 8가지) */
@@ -135,6 +136,18 @@ export function CrayonStick({ color, selected, wear = 0 }: { color: string; sele
       {!label && <path d={`M9 ${top + len * 0.5} l3 -2 l3 2 l3 -2 l3 2`} stroke="rgba(255,255,255,.7)" strokeWidth="1" fill="none" />}
       {selected && <circle cx="15" cy="58" r="2" fill="#fff" />}
     </svg>
+  );
+}
+
+/** 머리의 앱 이름 두 줄 (오늘 쓰기 · 인트로 · 공유 링크) */
+export function BrandTitle() {
+  return (
+    <span>
+      <span className="brand-name">
+        <ColorWord text={APP_NAME} />
+      </span>
+      <span className="brand-sub en">{APP_NAME_EN}</span>
+    </span>
   );
 }
 
